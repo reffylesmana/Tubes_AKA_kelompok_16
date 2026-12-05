@@ -1,286 +1,631 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="id">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TUBES - Alokasi Dana Kredit: 0/1 Knapsack Iteratif vs Rekursif</title>
-<link rel="stylesheet" href="style.css">
-</head>
-<body>
-<div class="wrap">
-<header>
-  <h1>Alokasi Dana Kredit dengan 0/1 Knapsack: Dynamic Programming (Iteratif) vs Rekursi Murni</h1>
-  <p class="meta">Tugas Besar Analisis Kompleksitas Algoritma, Semester Ganjil 2026/2027</p>
-  <ul class="members">
-    <li>MUHAMMAD AL FAREL<span>103012500119</span></li>
-    <li>MUHAMMAD REFFY LESMANA<span>103012500062</span></li>
-    <li>JEFRI MUHAMMAD RASYAD<span>103012500254</span></li>
-  </ul>
-</header>
-<nav><a href="#kasus">Studi kasus</a><a href="#algoritma">Algoritma</a><a href="#simulator">Simulator</a><a href="#analisis">Analisis</a><a href="#ref">Referensi</a></nav>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>
+      TUBES - Alokasi Dana Kredit: 0/1 Knapsack Iteratif vs Rekursif
+    </title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <h1>
+          Alokasi Dana Kredit dengan 0/1 Knapsack: Dynamic Programming
+          (Iteratif) vs Rekursi Murni
+        </h1>
+        <p class="meta">
+          Tugas Besar Analisis Kompleksitas Algoritma &mdash; Semester Ganjil
+          2026/2027
+        </p>
+        <ul class="members">
+          <li>MUHAMMAD AL FAREL<span>103012500119</span></li>
+          <li>MUHAMMAD REFFY LESMANA<span>103012500062</span></li>
+          <li>JEFRI MUHAMMAD RASYAD<span>103012500254</span></li>
+        </ul>
+      </header>
+      <nav>
+        <a href="#kasus">Studi kasus</a>
+        <a href="#algoritma">Algoritma</a>
+        <a href="#simulator">Simulator</a>
+        <a href="#analisis">Analisis</a>
+        <a href="#ref">Referensi</a>
+      </nav>
 
-<section id="kasus">
-  <h2>Studi kasus</h2>
-  <h3>Latar belakang</h3>
-  <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>
-  <h3>Deskripsi masalah</h3>
-  <p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.</p>
-  <h3>Dataset</h3>
-  <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>
-</section>
+      <section id="kasus">
+        <h2>Studi kasus</h2>
+        <h3>Latar belakang</h3>
+        <p>
+          Dalam operasional perbankan, lembaga keuangan memiliki batas plafon
+          anggaran tertentu dalam menyalurkan fasilitas kredit kepada calon
+          nasabah. Setiap pengajuan kredit memiliki nominal pinjaman yang
+          berbeda serta tingkat keuntungan dan risiko kecurangan (<i>fraud</i>)
+          yang beragam. Pemilihan nasabah secara manual berisiko menghasilkan
+          alokasi dana yang tidak optimal atau melampaui batas anggaran yang
+          tersedia.
+        </p>
 
-<section id="algoritma">
-  <h2>Algoritma yang dibandingkan</h2>
-  <div class="grid2">
-    <div class="card">
-      <span class="tag t-it">Iteratif</span>
-      <h3>Lorem ipsum dolor sit amet</h3>
-      <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>
-<pre>Lorem ipsum dolor sit amet
-  consectetur adipiscing elit
-  sed do eiusmod tempor</pre>
-      <p><b>Kompleksitas waktu:</b> lorem ipsum.</p>
-    </div>
-    <div class="card">
-      <span class="tag t-rec">Rekursif</span>
-      <h3>Consectetur adipiscing elit</h3>
-      <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>
-<pre>Lorem ipsum dolor sit amet
-  consectetur adipiscing elit
-  sed do eiusmod tempor</pre>
-      <p><b>Kompleksitas waktu:</b> lorem ipsum.</p>
-    </div>
-  </div>
-  <h3>Alasan pemilihan algoritma</h3>
-  <p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.</p>
-</section>
+        <h3>Deskripsi masalah</h3>
+        <p>
+          Permasalahan ini dimodelkan sebagai <b>0/1 Knapsack Problem</b>. Bank
+          memiliki batas total anggaran kredit sebesar <code>W</code> (kapasitas
+          tas) dan daftar <code>n</code> pengajuan kredit nasabah (item). Setiap
+          pengajuan ke-<code>i</code> memiliki beban dana pinjaman
+          <code>w<sub>i</sub></code> (<i>weight</i>) dan estimasi keuntungan
+          bagi bank <code>v<sub>i</sub></code> (<i>value</i>). Keputusan untuk
+          setiap nasabah bersifat biner (0 atau 1): pengajuan disetujui secara
+          penuh (<code>1</code>) atau ditolak seluruhnya (<code>0</code>).
+          Tujuannya adalah memaksimalkan total keuntungan
+          <code>&Sigma; v<sub>i</sub>x<sub>i</sub></code> dengan kendala
+          <code>&Sigma; w<sub>i</sub>x<sub>i</sub> &le; W</code>, di mana
+          <code>x<sub>i</sub> &isin; {0, 1}</code>.
+        </p>
 
-<section id="simulator">
-  <h2>Simulator running time</h2>
-  <div class="card">
-    <div class="ctrl">
-      <div>
-        <label>Algoritma</label>
-        <div class="chk">
-          <label><input type="checkbox" id="useIt" checked> Iteratif</label>
-          <label><input type="checkbox" id="useRec" checked> Rekursif</label>
+        <h3>Dataset</h3>
+        <p>
+          Data pengujian diambil langsung dari file
+          <code>data_knapsack.csv</code> yang bersumber dari
+          <b>Credit Card Fraud Detection Dataset</b> (Kaggle). Pada tahap
+          pra-pemrosesan, kolom <code>Amount</code> (&ge; 1) dibulatkan menjadi
+          bilangan bulat sebagai beban anggaran (<code>weight</code>), sedangkan
+          <code>value</code> dihitung dari estimasi margin keuntungan bunga
+          (10%&ndash;25% berdasarkan variasi fitur perilaku <code>V1</code>)
+          untuk transaksi normal (<code>Class = 0</code>) dan bernilai
+          <code>0</code> untuk transaksi terindikasi <i>fraud</i> (<code
+            >Class = 1</code
+          >) agar otomatis dihindari oleh algoritma.
+        </p>
+      </section>
+
+      <section id="algoritma">
+        <h2>Algoritma yang dibandingkan</h2>
+        <div class="grid2">
+          <div class="card">
+            <span class="tag t-it">Iteratif</span>
+            <h3>Dynamic Programming (Bottom-Up Tabulation)</h3>
+            <p>
+              Membangun solusi optimal secara bertahap dari sub-masalah terkecil
+              (anggaran <code>0</code> hingga <code>W</code> dan nasabah
+              ke-<code>1</code> hingga ke-<code>n</code>) menggunakan matriks 2D
+              <code>dp[n+1][W+1]</code> di bahasa Go tanpa pemanggilan rekursif,
+              sehingga setiap sub-masalah hanya dihitung satu kali.
+            </p>
+            <pre>
+func knapsackIteratif(W int, weights, values []int) (int, []int) {
+    n := len(weights)
+    dp := make([][]int, n+1)
+    for i := range dp { dp[i] = make([]int, W+1) }
+    for i := 1; i &lt;= n; i++ {
+        for w := 1; w &lt;= W; w++ {
+            if weights[i-1] &lt;= w {
+                dp[i][w] = maxInt(dp[i-1][w], values[i-1]+dp[i-1][w-weights[i-1]])
+            } else {
+                dp[i][w] = dp[i-1][w]
+            }
+        }
+    }
+    return dp[n][W], terpilih
+}</pre
+            >
+            <p>
+              <b>Kompleksitas waktu:</b> <code>O(n &middot; W)</code><br />
+              <b>Kompleksitas ruang:</b> <code>O(n &middot; W)</code>
+            </p>
+          </div>
+          <div class="card">
+            <span class="tag t-rec">Rekursif</span>
+            <h3>Rekursi Murni (Brute-Force Tree)</h3>
+            <p>
+              Menelusuri seluruh cabang pohon keputusan secara
+              <i>top-down</i> di bahasa Go. Untuk setiap nasabah
+              ke-<code>n</code>, fungsi bercabang menjadi dua pilihan:
+              menyetujui pengajuan (jika <code>weights[n-1] &le; W</code>) atau
+              melewatkannya, lalu mengambil nilai maksimum hingga mencapai
+              <i>base case</i>.
+            </p>
+            <pre>
+func knapsackRekursif(W int, weights, values []int, n int) int {
+    if n == 0 || W == 0 {
+        return 0
+    }
+    if weights[n-1] &gt; W {
+        return knapsackRekursif(W, weights, values, n-1)
+    }
+    ambil := values[n-1] + knapsackRekursif(W-weights[n-1], weights, values, n-1)
+    lewati := knapsackRekursif(W, weights, values, n-1)
+    return maxInt(ambil, lewati)
+}</pre
+            >
+            <p>
+              <b>Kompleksitas waktu:</b> <code>O(2<sup>n</sup>)</code><br />
+              <b>Kompleksitas ruang:</b> <code>O(n)</code> (kedalaman
+              <i>call stack</i>)
+            </p>
+          </div>
         </div>
-      </div>
-      <div>
-        <label for="sizes">Ukuran input n (pisahkan koma)</label>
-        <input type="text" id="sizes" value="1,5,10,15,20,25,30,50,100,500,1000,5000,10000">
-      </div>
-      <div>
-        <label for="W">Anggaran W (satuan: 10 mata uang)</label>
-        <input type="number" id="W" value="1000" min="1" max="100000">
-      </div>
-      <div>
-        <label for="scn">Skenario data</label>
-        <select id="scn">
-          <option value="rand">Rata-rata (acak, mirip dataset)</option>
-          <option value="worst">Terburuk rekursif (semua muat)</option>
-          <option value="best">Terbaik rekursif (tidak ada yang muat)</option>
-        </select>
-      </div>
-      <div>
-        <label for="maxRec">Maks n untuk rekursif</label>
-        <input type="number" id="maxRec" value="30" min="1" max="40">
-      </div>
-      <div>
-        <label for="tmo">Batas waktu rekursif (detik)</label>
-        <input type="number" id="tmo" value="3" min="1" max="60">
-      </div>
+        <h3>Alasan pemilihan algoritma</h3>
+        <p>
+          Perbandingan antara <b>Dynamic Programming iteratif</b> dan
+          <b>rekursi murni</b> dipilih untuk memperlihatkan dampak langsung dari
+          sifat <i>overlapping subproblems</i> pada optimasi kombinatorial.
+          Rekursi murni menghitung ulang sub-masalah yang sama berkali-kali
+          sehingga waktu eksekusinya meledak secara eksponensial seiring
+          bertambahnya jumlah nasabah (<code>n</code>), sedangkan DP iteratif
+          menyimpan hasil sub-masalah dalam tabel sehingga tetap efisien dan
+          skalabel pada ribuan data nasabah.
+        </p>
+      </section>
+
+      <section id="simulator">
+        <h2>Simulator running time (Backend Go: <code>main.go</code>)</h2>
+        <p id="dsInfo" class="meta" style="margin-bottom: 12px">
+          Menghubungkan ke server Go...
+        </p>
+        <div class="card">
+          <div class="ctrl">
+            <div>
+              <label>Algoritma</label>
+              <div class="chk">
+                <label
+                  ><input type="checkbox" id="useIt" checked /> Iteratif</label
+                >
+                <label
+                  ><input type="checkbox" id="useRec" checked /> Rekursif</label
+                >
+              </div>
+            </div>
+            <div>
+              <label for="sizes">Ukuran input n (pisahkan koma)</label>
+              <input
+                type="text"
+                id="sizes"
+                value="5,10,15,20,25,30,32,100,500,1000,2500,5000"
+              />
+            </div>
+            <div>
+              <label for="W">Anggaran bank W</label>
+              <input type="number" id="W" value="5000" min="1" max="100000" />
+            </div>
+            <div>
+              <label for="maxRec">Maks n untuk rekursif</label>
+              <input type="number" id="maxRec" value="32" min="1" max="40" />
+            </div>
+            <div>
+              <label for="tmo">Batas waktu rekursif (detik)</label>
+              <input type="number" id="tmo" value="5" min="1" max="60" />
+            </div>
+          </div>
+          <p style="margin: 16px 0 0">
+            <button id="run">Jalankan di Go</button><span id="status"></span>
+          </p>
+        </div>
+
+        <h3>Tabel hasil pengujian</h3>
+        <div class="card scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>n</th>
+                <th>Iteratif (ms)</th>
+                <th>Rekursif (ms)</th>
+                <th>Rasio (Rek / Iter)</th>
+                <th>Keuntungan maks.</th>
+                <th>Nasabah terpilih</th>
+                <th>Hasil sama?</th>
+              </tr>
+            </thead>
+            <tbody id="tbody">
+              <tr>
+                <td colspan="7" class="na">
+                  Belum ada data. Tekan "Jalankan di Go".
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Grafik running time</h3>
+        <div class="card">
+          <div class="opts">
+            <label
+              ><input type="checkbox" id="logX" checked /> Sumbu n
+              logaritmik</label
+            >
+            <label
+              ><input type="checkbox" id="logY" checked /> Sumbu waktu
+              logaritmik</label
+            >
+          </div>
+          <canvas
+            id="chart"
+            role="img"
+            aria-label="Grafik running time iteratif dan rekursif dari backend Go"
+          ></canvas>
+        </div>
+      </section>
+
+      <section id="analisis">
+        <h2>Analisis perbandingan</h2>
+        <p id="auto" class="meta"></p>
+
+        <h3>Kompleksitas iteratif</h3>
+        <p>
+          Algoritma Dynamic Programming iteratif menggunakan dua perulangan
+          bersarang: perulangan luar berjalan sebanyak <code>n</code> kali dan
+          perulangan dalam sebanyak <code>W</code> kali. Setiap sel tabel
+          memerlukan operasi berwaktu konstan <code>O(1)</code>, sehingga
+          kompleksitas waktunya adalah <b><code>&Theta;(n &middot; W)</code></b
+          >. Ketika kapasitas anggaran <code>W</code> dibuat tetap, waktu
+          eksekusi meningkat secara <b>linear</b> seiring bertambahnya jumlah
+          nasabah <code>n</code>.
+        </p>
+
+        <h3>Kompleksitas rekursif</h3>
+        <p>
+          Pada versi rekursi murni, setiap pemanggilan fungsi untuk nasabah yang
+          memenuhi kapasitas bercabang menjadi dua pemanggilan baru untuk
+          <code>n - 1</code>, membentuk pohon biner dengan kedalaman
+          <code>n</code>. Kompleksitas waktu kasus terburuknya adalah
+          <b><code>O(2<sup>n</sup>)</code></b> (eksponensial), sehingga setiap
+          penambahan 1 nasabah berpotensi menggandakan waktu komputasi hingga
+          tidak lagi praktis dijalankan pada <code>n &gt; 32</code>.
+        </p>
+
+        <h3>Perbandingan dan kesimpulan</h3>
+        <p>
+          Hasil pengujian pada <code>data_knapsack.csv</code> melalui backend Go
+          menunjukkan bahwa kedua algoritma selalu menghasilkan nilai keuntungan
+          maksimal yang identik. Namun, dari sisi efisiensi waktu, pendekatan
+          <b>DP iteratif</b> jauh lebih unggul karena mampu memproses ribuan
+          pengajuan kredit dalam hitungan milidetik, sedangkan
+          <b>rekursi murni</b> mengalami lonjakan waktu eksponensial dan hanya
+          layak untuk ukuran masukan yang sangat kecil.
+        </p>
+      </section>
+
+      <section id="ref">
+        <h2>Referensi</h2>
+        <ol>
+          <li>
+            GeeksforGeeks. "0/1 Knapsack Problem."
+            <code>geeksforgeeks.org/dsa/0-1-knapsack-problem-dp-10/</code>
+          </li>
+          <li>
+            Machine Learning Group &ndash; ULB. "Credit Card Fraud Detection
+            Dataset." Kaggle.
+            <code>kaggle.com/datasets/mlg-ulb/creditcardfraud</code>
+          </li>
+          <li>
+            Cormen, T. H., Leiserson, C. E., Rivest, R. L., &amp; Stein, C.
+            (2022). <i>Introduction to Algorithms</i> (4th ed.). MIT Press.
+          </li>
+          <li>
+            Materi Perkuliahan Analisis Kompleksitas Algoritma, Program Studi S1
+            Informatika, Telkom University (2026).
+          </li>
+        </ol>
+      </section>
+
+      <footer>
+        Tugas Besar Analisis Kompleksitas Algoritma &mdash; Kelas IF-49-10 (Kode
+        Dosen: LDS) &mdash; Telkom University Bandung
+      </footer>
     </div>
-    <p style="margin:16px 0 0"><button id="run">Jalankan</button><span id="status"></span></p>
-  </div>
 
-  <h3>Tabel hasil</h3>
-  <div class="card scroll">
-    <table>
-      <thead><tr><th>n</th><th>Iteratif (ms)</th><th>Rekursif (ms)</th><th>Rekursif / Iteratif</th><th>Keuntungan maks.</th><th>Hasil sama?</th></tr></thead>
-      <tbody id="tbody"><tr><td colspan="6" class="na">Belum ada data. Tekan Jalankan.</td></tr></tbody>
-    </table>
-  </div>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      let results = [];
+      let maxDatasetRows = 5000;
 
-  <h3>Grafik running time</h3>
-  <div class="card">
-    <div class="opts">
-      <label><input type="checkbox" id="logX" checked> Sumbu n logaritmik</label>
-      <label><input type="checkbox" id="logY" checked> Sumbu waktu logaritmik</label>
-    </div>
-    <canvas id="chart" role="img" aria-label="Grafik running time iteratif dan rekursif terhadap ukuran input"></canvas>
-  </div>
-</section>
-
-<section id="analisis">
-  <h2>Analisis perbandingan</h2>
-  <p id="auto" class="meta"></p>
-  <h3>Kompleksitas iteratif</h3>
-  <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>
-  <h3>Kompleksitas rekursif</h3>
-  <p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.</p>
-  <h3>Perbandingan dan kesimpulan</h3>
-  <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>
-</section>
-
-<section id="ref">
-  <h2>Referensi</h2>
-  <ol>
-    <li>GeeksforGeeks. "0/1 Knapsack Problem." geeksforgeeks.org/dsa/0-1-knapsack-problem-dp-10/</li>
-    <li>Machine Learning Group, ULB. "Credit Card Fraud Detection." Kaggle. kaggle.com/datasets/mlg-ulb/creditcardfraud</li>
-    <li>[Tambahkan buku/slide kuliah AKA]</li>
-  </ol>
-</section>
-</div>
-
-<script>
-const $=id=>document.getElementById(id);
-let results=[];
-
-// ---------- data sintetis (meniru kolom Amount yang condong ke kanan) ----------
-function rng(s){return function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-function gauss(r){return Math.sqrt(-2*Math.log(1-r()))*Math.cos(2*Math.PI*r())}
-function makeData(N,W,scn){
-  const r=rng(2627),wt=[],val=[];
-  for(let i=0;i<N;i++){
-    let w,v;
-    if(scn==='rand'){
-      w=Math.min(300,Math.max(1,Math.round(Math.exp(3.09+1.4*gauss(r))/10)));
-      v=Math.max(1,Math.round(w*(0.5+r()*1.5)));
-    }else{
-      w=scn==='best'?W+1+Math.floor(r()*50):1;
-      v=1+Math.floor(r()*100);
-    }
-    wt.push(w);val.push(v);
-  }
-  return{wt,val};
-}
-
-// ---------- algoritma ----------
-function knapIter(W,val,wt,n){
-  const dp=new Float64Array(W+1);
-  for(let i=0;i<n;i++){
-    const w=wt[i],v=val[i];
-    for(let j=W;j>=w;j--){const c=dp[j-w]+v;if(c>dp[j])dp[j]=c;}
-  }
-  return dp[W];
-}
-let calls=0,deadline=0;
-function knapRec(W,val,wt,n){
-  if((++calls&65535)===0&&performance.now()>deadline)throw new Error('timeout');
-  if(n===0||W===0)return 0;
-  let pick=0;
-  if(wt[n-1]<=W)pick=val[n-1]+knapRec(W-wt[n-1],val,wt,n-1);
-  const notPick=knapRec(W,val,wt,n-1);
-  return Math.max(pick,notPick);
-}
-
-// ---------- pengukuran ----------
-function measure(fn){
-  let t0=performance.now();const res=fn();let t=performance.now()-t0;
-  if(t>=20)return{ms:t,res};
-  const reps=Math.min(5000,Math.ceil(20/Math.max(t,0.0005)));
-  t0=performance.now();
-  for(let k=0;k<reps;k++)fn();
-  return{ms:(performance.now()-t0)/reps,res};
-}
-const fmt=x=>x>=100?x.toFixed(1):x>=1?x.toFixed(3):x.toFixed(4);
-const sleep=()=>new Promise(r=>setTimeout(r,0));
-
-$('run').onclick=async()=>{
-  const sizes=[...new Set($('sizes').value.split(',').map(s=>parseInt(s.trim())).filter(n=>n>0))].sort((a,b)=>a-b);
-  const W=Math.max(1,parseInt($('W').value)||1000),scn=$('scn').value;
-  const maxRec=parseInt($('maxRec').value)||30,tmo=(parseFloat($('tmo').value)||3)*1000;
-  const useIt=$('useIt').checked,useRec=$('useRec').checked;
-  if(!sizes.length||(!useIt&&!useRec)){$('status').textContent='Isi ukuran input dan pilih minimal satu algoritma.';return;}
-  $('run').disabled=true;results=[];
-  const {wt,val}=makeData(sizes[sizes.length-1],W,scn);
-  for(const n of sizes){
-    $('status').textContent='Mengukur n = '+n+' ...';
-    await sleep();
-    const row={n,it:null,rec:null,recNote:'',vIt:null,vRec:null};
-    if(useIt){const m=measure(()=>knapIter(W,val,wt,n));row.it=m.ms;row.vIt=m.res;}
-    if(useRec){
-      if(n>maxRec)row.recNote='dilewati (n > maks)';
-      else{
-        try{const m=measure(()=>{calls=0;deadline=performance.now()+tmo;return knapRec(W,val,wt,n);});row.rec=m.ms;row.vRec=m.res;}
-        catch(e){row.recNote='timeout (> '+tmo/1000+' s)';}
+      async function initInfo() {
+        if (window.location.protocol === "file:") {
+          $("dsInfo").textContent =
+            'Peringatan: Anda membuka file HTML secara langsung. Jalankan "go run main.go" di terminal lalu buka http://localhost:8080 di browser.';
+          return;
+        }
+        try {
+          const res = await fetch("/api/info");
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const info = await res.json();
+          const total = Number(info.totalRows ?? info.TotalRows ?? 0);
+          const fname = info.filename ?? info.Filename ?? "data_knapsack.csv";
+          if (total > 0) {
+            maxDatasetRows = total;
+            $("dsInfo").textContent =
+              `Terhubung ke server Go (main.go) — Dataset aktif: ${fname} (${total} baris data nasabah).`;
+          } else {
+            $("dsInfo").textContent =
+              `Terhubung ke server Go, tetapi 0 baris data terbaca dari ${fname}. Periksa format kolom weight dan value.`;
+          }
+        } catch (err) {
+          $("dsInfo").textContent =
+            'Peringatan: Tidak terhubung ke server Go. Pastikan menjalankan "go run main.go" dan membuka http://localhost:8080.';
+        }
       }
-    }
-    results.push(row);
-    render();
-  }
-  $('status').textContent='Selesai.';
-  $('run').disabled=false;
-  summary();
-};
 
-function render(){
-  $('tbody').innerHTML=results.map(r=>{
-    const same=r.vIt!=null&&r.vRec!=null?(r.vIt===r.vRec?'ya':'TIDAK'):'-';
-    const val=r.vIt!=null?r.vIt:r.vRec;
-    return '<tr><td>'+r.n+'</td>'+
-      (r.it!=null?'<td>'+fmt(r.it)+'</td>':'<td class="na">-</td>')+
-      (r.rec!=null?'<td>'+fmt(r.rec)+'</td>':'<td class="na">'+(r.recNote||'-')+'</td>')+
-      '<td>'+(r.it!=null&&r.rec!=null?(r.rec/r.it).toFixed(1)+'x':'-')+'</td>'+
-      '<td>'+(val!=null?val:'-')+'</td><td>'+same+'</td></tr>';
-  }).join('');
-  draw();
-}
-function summary(){
-  const t=results.find(r=>r.recNote.startsWith('timeout'));
-  const last=[...results].reverse().find(r=>r.rec!=null);
-  let s='';
-  if(last)s+='Rekursif terakhir yang selesai: n = '+last.n+' ('+fmt(last.rec)+' ms). ';
-  if(t)s+='Rekursif melewati batas waktu mulai n = '+t.n+'. ';
-  $('auto').textContent=s;
-}
+      const fmt = (x) =>
+        x >= 100 ? x.toFixed(1) : x >= 1 ? x.toFixed(3) : x.toFixed(4);
 
-// ---------- grafik (canvas murni) ----------
-function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
-function draw(){
-  const cv=$('chart'),dpr=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;
-  cv.width=w*dpr;cv.height=h*dpr;
-  const c=cv.getContext('2d');c.scale(dpr,dpr);c.clearRect(0,0,w,h);
-  const lx=$('logX').checked,ly=$('logY').checked;
-  const L=64,R=16,T=16,B=48,pw=w-L-R,ph=h-T-B;
-  const ink=css('--ink'),mute=css('--mute'),line=css('--line');
-  const series=[
-    {name:'Iteratif',col:css('--it'),pts:results.filter(r=>r.it!=null).map(r=>[r.n,r.it])},
-    {name:'Rekursif',col:css('--rec'),pts:results.filter(r=>r.rec!=null).map(r=>[r.n,r.rec])}
-  ];
-  const all=series.flatMap(s=>s.pts);
-  c.font='12px system-ui,sans-serif';
-  if(!all.length){c.fillStyle=mute;c.fillText('Grafik akan muncul setelah pengukuran.',L,T+20);return;}
-  const xs=results.map(r=>r.n),xmin=Math.min(...xs),xmax=Math.max(...xs);
-  const ys=all.map(p=>Math.max(p[1],0.0001));
-  let ymin=Math.min(...ys),ymax=Math.max(...ys);
-  if(ly){ymin=Math.pow(10,Math.floor(Math.log10(ymin)));ymax=Math.pow(10,Math.ceil(Math.log10(ymax)));if(ymax===ymin)ymax=ymin*10;}
-  else{ymin=0;ymax*=1.05;}
-  const fx=x=>{const a=lx?Math.log10(xmin):xmin,b=lx?Math.log10(xmax):xmax,v=lx?Math.log10(x):x;return L+(b===a?pw/2:(v-a)/(b-a)*pw);};
-  const fy=y=>{y=Math.max(y,0.0001);const a=ly?Math.log10(ymin):ymin,b=ly?Math.log10(ymax):ymax,v=ly?Math.log10(y):y;return T+ph-(v-a)/(b-a)*ph;};
-  c.strokeStyle=line;c.fillStyle=mute;c.lineWidth=1;c.textAlign='right';
-  const ticks=[];
-  if(ly){for(let v=ymin;v<=ymax*1.001;v*=10)ticks.push(v);}
-  else{for(let i=0;i<=5;i++)ticks.push(ymax/1.05*i/5);}
-  ticks.forEach(v=>{const y=fy(ly?v:Math.max(v,0.0001));if(!ly&&v===0)return;c.beginPath();c.moveTo(L,y);c.lineTo(L+pw,y);c.stroke();c.fillText(v>=1?(+v.toPrecision(3))+'':v.toFixed(4).replace(/0+$/,''),L-6,y+4);});
-  c.textAlign='center';
-  xs.forEach(x=>{const px=fx(x);c.beginPath();c.moveTo(px,T+ph);c.lineTo(px,T+ph+4);c.stroke();c.fillText(x,px,T+ph+18);});
-  c.strokeStyle=ink;c.beginPath();c.moveTo(L,T);c.lineTo(L,T+ph);c.lineTo(L+pw,T+ph);c.stroke();
-  c.fillStyle=ink;c.fillText('Ukuran input n',L+pw/2,h-6);
-  c.save();c.translate(14,T+ph/2);c.rotate(-Math.PI/2);c.fillText('Waktu (ms)',0,0);c.restore();
-  series.forEach((s,i)=>{
-    if(!s.pts.length)return;
-    c.strokeStyle=s.col;c.fillStyle=s.col;c.lineWidth=2;
-    c.beginPath();s.pts.forEach((p,k)=>{const x=fx(p[0]),y=fy(p[1]);k?c.lineTo(x,y):c.moveTo(x,y);});c.stroke();
-    s.pts.forEach(p=>{c.beginPath();c.arc(fx(p[0]),fy(p[1]),3.5,0,7);c.fill();});
-    c.fillRect(L+12+i*100,T+8,14,4);c.fillStyle=ink;c.textAlign='left';c.fillText(s.name,L+32+i*100,T+14);
-  });
-}
-$('logX').onchange=$('logY').onchange=draw;
-window.addEventListener('resize',draw);
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
-draw();
-</script>
-</body>
+      $("run").onclick = async () => {
+        let sizes = [
+          ...new Set(
+            $("sizes")
+              .value.split(",")
+              .map((s) => parseInt(s.trim(), 10))
+              .filter((n) => n > 0),
+          ),
+        ].sort((a, b) => a - b);
+        const W = Math.max(1, parseInt($("W").value, 10) || 5000);
+        const maxRec = parseInt($("maxRec").value, 10) || 32;
+        const tmo = parseFloat($("tmo").value) || 5;
+        const useIt = $("useIt").checked;
+        const useRec = $("useRec").checked;
+
+        if (!sizes.length || (!useIt && !useRec)) {
+          $("status").textContent =
+            "Isi ukuran input n dan pilih minimal satu algoritma.";
+          return;
+        }
+
+        sizes = sizes.filter((n) => n <= maxDatasetRows);
+        if (!sizes.length) {
+          $("status").textContent =
+            `Tidak ada ukuran n yang valid (maksimal sesuai dataset: ${maxDatasetRows}).`;
+          return;
+        }
+
+        $("run").disabled = true;
+        results = [];
+
+        for (const n of sizes) {
+          $("status").textContent = `Menghitung n = ${n} di Go...`;
+          try {
+            const response = await fetch("/api/run", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ n, W, useIt, useRec, maxRec, tmo }),
+            });
+            if (!response.ok)
+              throw new Error(
+                "Gagal memproses di server Go (HTTP " + response.status + ")",
+              );
+            const data = await response.json();
+            results.push({
+              n: data.n,
+              it: data.itMs,
+              rec: data.recMs,
+              recNote: data.recNote || "",
+              vIt: data.vIt,
+              vRec: data.vRec,
+              sel: data.selectedCount,
+            });
+            render();
+          } catch (err) {
+            $("status").textContent =
+              "Error: " +
+              err.message +
+              ' — Pastikan "go run main.go" aktif dan buka via http://localhost:8080';
+            $("run").disabled = false;
+            return;
+          }
+        }
+
+        $("status").textContent = "Selesai (dihitung oleh main.go).";
+        $("run").disabled = false;
+        summary();
+      };
+
+      function render() {
+        $("tbody").innerHTML = results
+          .map((r) => {
+            const same =
+              r.vIt != null && r.vRec != null
+                ? r.vIt === r.vRec
+                  ? "ya"
+                  : "TIDAK"
+                : "-";
+            const val = r.vIt != null ? r.vIt : r.vRec;
+            const rasio =
+              r.it != null && r.rec != null && r.it > 0
+                ? (r.rec / r.it).toFixed(1) + "x"
+                : "-";
+            const selInfo = r.vIt != null ? `${r.sel} nasabah` : "-";
+
+            return `<tr>
+      <td>${r.n}</td>
+      ${r.it != null ? `<td>${fmt(r.it)}</td>` : '<td class="na">-</td>'}
+      ${r.rec != null ? `<td>${fmt(r.rec)}</td>` : `<td class="na">${r.recNote || "-"}</td>`}
+      <td>${rasio}</td>
+      <td>${val != null ? val : "-"}</td>
+      <td>${selInfo}</td>
+      <td>${same}</td>
+    </tr>`;
+          })
+          .join("");
+        draw();
+      }
+
+      function summary() {
+        const t = results.find((r) => r.recNote.startsWith("timeout"));
+        const last = [...results].reverse().find((r) => r.rec != null);
+        let s = "";
+        if (last)
+          s += `Hasil Go — Rekursif selesai hingga n = ${last.n} (${fmt(last.rec)} ms). `;
+        if (t) s += `Rekursif melewati batas waktu mulai n = ${t.n}. `;
+        $("auto").textContent = s;
+      }
+
+      // ---------- Grafik Kanvas ----------
+      function css(v) {
+        return getComputedStyle(document.documentElement)
+          .getPropertyValue(v)
+          .trim();
+      }
+      function draw() {
+        const cv = $("chart"),
+          dpr = window.devicePixelRatio || 1,
+          w = cv.clientWidth,
+          h = cv.clientHeight;
+        cv.width = w * dpr;
+        cv.height = h * dpr;
+        const c = cv.getContext("2d");
+        c.scale(dpr, dpr);
+        c.clearRect(0, 0, w, h);
+        const lx = $("logX").checked,
+          ly = $("logY").checked;
+        const L = 68,
+          R = 20,
+          T = 20,
+          B = 48,
+          pw = w - L - R,
+          ph = h - T - B;
+        const ink = css("--ink"),
+          mute = css("--mute"),
+          line = css("--line");
+        const series = [
+          {
+            name: "Iteratif (Go)",
+            col: css("--it"),
+            pts: results.filter((r) => r.it != null).map((r) => [r.n, r.it]),
+          },
+          {
+            name: "Rekursif (Go)",
+            col: css("--rec"),
+            pts: results.filter((r) => r.rec != null).map((r) => [r.n, r.rec]),
+          },
+        ];
+        const all = series.flatMap((s) => s.pts);
+        c.font = "12px system-ui,sans-serif";
+        if (!all.length) {
+          c.fillStyle = mute;
+          c.fillText(
+            "Grafik akan muncul setelah pengukuran dijalankan.",
+            L,
+            T + 20,
+          );
+          return;
+        }
+
+        const xs = results.map((r) => r.n),
+          xmin = Math.min(...xs),
+          xmax = Math.max(...xs);
+        const ys = all.map((p) => Math.max(p[1], 0.0001));
+        let ymin = Math.min(...ys),
+          ymax = Math.max(...ys);
+
+        if (ly) {
+          ymin = Math.pow(10, Math.floor(Math.log10(ymin)));
+          ymax = Math.pow(10, Math.ceil(Math.log10(ymax)));
+          if (ymax === ymin) ymax = ymin * 10;
+        } else {
+          ymin = 0;
+          ymax *= 1.05;
+        }
+
+        const fx = (x) => {
+          const a = lx ? Math.log10(xmin) : xmin,
+            b = lx ? Math.log10(xmax) : xmax,
+            v = lx ? Math.log10(x) : x;
+          return L + (b === a ? pw / 2 : ((v - a) / (b - a)) * pw);
+        };
+        const fy = (y) => {
+          y = Math.max(y, 0.0001);
+          const a = ly ? Math.log10(ymin) : ymin,
+            b = ly ? Math.log10(ymax) : ymax,
+            v = ly ? Math.log10(y) : y;
+          return T + ph - ((v - a) / (b - a)) * ph;
+        };
+
+        c.strokeStyle = line;
+        c.fillStyle = mute;
+        c.lineWidth = 1;
+        c.textAlign = "right";
+        const ticks = [];
+        if (ly) {
+          for (let v = ymin; v <= ymax * 1.001; v *= 10) ticks.push(v);
+        } else {
+          for (let i = 0; i <= 5; i++) ticks.push(((ymax / 1.05) * i) / 5);
+        }
+
+        ticks.forEach((v) => {
+          const y = fy(ly ? v : Math.max(v, 0.0001));
+          if (!ly && v === 0) return;
+          c.beginPath();
+          c.moveTo(L, y);
+          c.lineTo(L + pw, y);
+          c.stroke();
+          const lbl =
+            v >= 1
+              ? +v.toPrecision(3) + ""
+              : v.toFixed(4).replace(/\.?0+$/, "");
+          c.fillText(lbl, L - 6, y + 4);
+        });
+
+        c.textAlign = "center";
+        let lastLabelX = -Infinity;
+        xs.forEach((x) => {
+          const px = fx(x);
+          c.beginPath();
+          c.moveTo(px, T + ph);
+          c.lineTo(px, T + ph + 4);
+          c.stroke();
+          if (px - lastLabelX >= 34) {
+            c.fillText(x, px, T + ph + 18);
+            lastLabelX = px;
+          }
+        });
+
+        c.strokeStyle = ink;
+        c.beginPath();
+        c.moveTo(L, T);
+        c.lineTo(L, T + ph);
+        c.lineTo(L + pw, T + ph);
+        c.stroke();
+        c.fillStyle = ink;
+        c.fillText(
+          "Ukuran input n (jumlah nasabah dari data_knapsack.csv)",
+          L + pw / 2,
+          h - 6,
+        );
+        c.save();
+        c.translate(14, T + ph / 2);
+        c.rotate(-Math.PI / 2);
+        c.fillText("Waktu eksekusi Go (ms)", 0, 0);
+        c.restore();
+
+        series.forEach((s, i) => {
+          if (!s.pts.length) return;
+          c.strokeStyle = s.col;
+          c.fillStyle = s.col;
+          c.lineWidth = 2;
+          c.beginPath();
+          s.pts.forEach((p, k) => {
+            const x = fx(p[0]),
+              y = fy(p[1]);
+            k ? c.lineTo(x, y) : c.moveTo(x, y);
+          });
+          c.stroke();
+          s.pts.forEach((p) => {
+            c.beginPath();
+            c.arc(fx(p[0]), fy(p[1]), 3.5, 0, 7);
+            c.fill();
+          });
+          c.fillRect(L + 12 + i * 125, T + 8, 14, 4);
+          c.fillStyle = ink;
+          c.textAlign = "left";
+          c.fillText(s.name, L + 32 + i * 125, T + 14);
+        });
+      }
+
+      $("logX").onchange = $("logY").onchange = draw;
+      window.addEventListener("resize", draw);
+      matchMedia("(prefers-color-scheme: dark)").addEventListener(
+        "change",
+        draw,
+      );
+      initInfo();
+      draw();
+    </script>
+  </body>
 </html>
