@@ -7,6 +7,89 @@
       TUBES - Alokasi Dana Kredit: 0/1 Knapsack Iteratif vs Rekursif
     </title>
     <link rel="stylesheet" href="style.css" />
+    <style>
+      .badge-case {
+        display: inline-block;
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-size: 0.76rem;
+        font-weight: 700;
+        letter-spacing: 0.2px;
+      }
+      .b-best {
+        background: #dcfce7;
+        color: #166534;
+      }
+      .b-avg {
+        background: #fef3c7;
+        color: #92400e;
+      }
+      .b-worst {
+        background: #fee2e2;
+        color: #991b1b;
+      }
+      @media (prefers-color-scheme: dark) {
+        .b-best {
+          background: #14532d;
+          color: #bbf7d0;
+        }
+        .b-avg {
+          background: #78350f;
+          color: #fde68a;
+        }
+        .b-worst {
+          background: #7f1d1d;
+          color: #fecaca;
+        }
+      }
+      .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 14px;
+        margin: 18px 0 6px;
+      }
+      .summary-box {
+        padding: 15px 17px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius-sm);
+        box-shadow: var(--shadow-sm);
+      }
+      .summary-box h4 {
+        margin: 8px 0 4px;
+        font-size: 0.96rem;
+      }
+      .summary-box p {
+        margin: 0;
+        font-size: 0.85rem;
+        color: var(--mute);
+        line-height: 1.55;
+      }
+      .filter-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+      .filter-btn {
+        min-height: 34px;
+        padding: 5px 13px;
+        font-size: 0.82rem;
+        background: var(--surface-soft);
+        color: var(--ink);
+        border: 1px solid var(--line);
+      }
+      .filter-btn.active {
+        background: var(--it);
+        color: #ffffff;
+        border-color: var(--it);
+      }
+      .helper-note {
+        margin-top: 6px;
+        font-size: 0.8rem;
+        color: var(--mute);
+      }
+    </style>
   </head>
   <body>
     <div class="wrap">
@@ -105,11 +188,20 @@ func knapsackIteratif(W int, weights, values []int) (int, []int) {
             }
         }
     }
+    var terpilih []int
+    sisaW := W
+    for i := n; i &gt; 0; i-- {
+        if dp[i][sisaW] != dp[i-1][sisaW] {
+            terpilih = append(terpilih, i)
+            sisaW -= weights[i-1]
+        }
+    }
     return dp[n][W], terpilih
 }</pre
             >
             <p>
-              <b>Kompleksitas waktu:</b> <code>O(n &middot; W)</code><br />
+              <b>Kompleksitas waktu:</b>
+              <code>&Theta;(n &middot; W)</code> (Best, Average, Worst)<br />
               <b>Kompleksitas ruang:</b> <code>O(n &middot; W)</code>
             </p>
           </div>
@@ -138,23 +230,43 @@ func knapsackRekursif(W int, weights, values []int, n int) int {
 }</pre
             >
             <p>
-              <b>Kompleksitas waktu:</b> <code>O(2<sup>n</sup>)</code><br />
+              <b>Kompleksitas waktu:</b> Best <code>&Omega;(n)</code> | Average
+              &amp; Worst <code>O(2<sup>n</sup>)</code><br />
               <b>Kompleksitas ruang:</b> <code>O(n)</code> (kedalaman
               <i>call stack</i>)
             </p>
           </div>
         </div>
-        <h3>Alasan pemilihan algoritma</h3>
+
+        <h3>Skenario pengujian: Best Case, Average Case, dan Worst Case</h3>
         <p>
-          Perbandingan antara <b>Dynamic Programming iteratif</b> dan
-          <b>rekursi murni</b> dipilih untuk memperlihatkan dampak langsung dari
-          sifat <i>overlapping subproblems</i> pada optimasi kombinatorial.
-          Rekursi murni menghitung ulang sub-masalah yang sama berkali-kali
-          sehingga waktu eksekusinya meledak secara eksponensial seiring
-          bertambahnya jumlah nasabah (<code>n</code>), sedangkan DP iteratif
-          menyimpan hasil sub-masalah dalam tabel sehingga tetap efisien dan
-          skalabel pada ribuan data nasabah.
+          Untuk menguji batas perilaku kedua algoritma secara adil pada
+          kapasitas anggaran <code>W</code> yang sama, dataset
+          <code>data_knapsack.csv</code> disusun ke dalam tiga skenario:
         </p>
+        <ul>
+          <li>
+            <b>Best Case:</b> Pasangan <code>(weight, value)</code> diurutkan
+            berdasarkan beban pinjaman <b>terbesar ke terkecil</b> (<code
+              >weight &gt; W</code
+            >), sehingga pada rekursi kondisi
+            <code>weights[n-1] &gt; W</code> selalu terpenuhi dan pohon tidak
+            pernah bercabang dua (hanya <code>n + 1</code> pemanggilan).
+          </li>
+          <li>
+            <b>Average Case:</b> Data diambil sesuai <b>urutan asli</b> pada
+            <code>data_knapsack.csv</code>, sehingga sebagian pengajuan muat dan
+            sebagian lainnya melebihi sisa kapasitas <code>W</code> (pemangkasan
+            cabang parsial).
+          </li>
+          <li>
+            <b>Worst Case:</b> Pasangan <code>(weight, value)</code> diurutkan
+            berdasarkan beban pinjaman <b>terkecil ke terbesar</b> (<code
+              >&Sigma; w<sub>i</sub> &le; W</code
+            >), sehingga setiap node rekursi bercabang dua membentuk pohon biner
+            penuh sebanyak <code>2<sup>n+1</sup> - 1</code> pemanggilan.
+          </li>
+        </ul>
       </section>
 
       <section id="simulator">
@@ -176,16 +288,27 @@ func knapsackRekursif(W int, weights, values []int, n int) int {
               </div>
             </div>
             <div>
+              <label for="caseMode">Skenario pengujian</label>
+              <select id="caseMode">
+                <option value="all" selected>
+                  Semua (Best, Average, Worst)
+                </option>
+                <option value="best">Best Case (Pruning Penuh)</option>
+                <option value="average">Average Case (Dataset Asli)</option>
+                <option value="worst">Worst Case (Full Branching)</option>
+              </select>
+            </div>
+            <div>
               <label for="sizes">Ukuran input n (pisahkan koma)</label>
               <input
                 type="text"
                 id="sizes"
-                value="5,10,15,20,25,30,32,100,500,1000,2500,5000"
+                value="5,10,15,20,25,28,30,32,100,500,1000,2500,5000"
               />
             </div>
             <div>
               <label for="W">Anggaran bank W</label>
-              <input type="number" id="W" value="5000" min="1" max="100000" />
+              <input type="number" id="W" value="500" min="1" max="100000" />
             </div>
             <div>
               <label for="maxRec">Maks n untuk rekursif</label>
@@ -196,19 +319,43 @@ func knapsackRekursif(W int, weights, values []int, n int) int {
               <input type="number" id="tmo" value="5" min="1" max="60" />
             </div>
           </div>
-          <p style="margin: 16px 0 0">
+          <p class="helper-note">
+            Catatan: Nilai default <code>W = 500</code> memisahkan Best Case (94
+            nasabah terberat memiliki <code>weight &gt; 500</code>) dan Worst
+            Case (32 nasabah teringan memiliki total
+            <code>weight = 32 &le; 500</code>) secara kontras.
+          </p>
+          <p style="margin: 14px 0 0">
             <button id="run">Jalankan di Go</button><span id="status"></span>
           </p>
         </div>
 
+        <div id="summaryCards" class="summary-grid" style="display: none"></div>
+
         <h3>Tabel hasil pengujian</h3>
         <div class="card scroll">
+          <div class="filter-bar">
+            <button type="button" class="filter-btn active" data-filter="all">
+              Semua Skenario
+            </button>
+            <button type="button" class="filter-btn" data-filter="best">
+              Best Case
+            </button>
+            <button type="button" class="filter-btn" data-filter="average">
+              Average Case
+            </button>
+            <button type="button" class="filter-btn" data-filter="worst">
+              Worst Case
+            </button>
+          </div>
           <table>
             <thead>
               <tr>
                 <th>n</th>
+                <th>Skenario</th>
                 <th>Iteratif (ms)</th>
                 <th>Rekursif (ms)</th>
+                <th>Panggilan Rekursif</th>
                 <th>Rasio (Rek / Iter)</th>
                 <th>Keuntungan maks.</th>
                 <th>Nasabah terpilih</th>
@@ -217,7 +364,7 @@ func knapsackRekursif(W int, weights, values []int, n int) int {
             </thead>
             <tbody id="tbody">
               <tr>
-                <td colspan="7" class="na">
+                <td colspan="9" class="na">
                   Belum ada data. Tekan "Jalankan di Go".
                 </td>
               </tr>
@@ -225,7 +372,7 @@ func knapsackRekursif(W int, weights, values []int, n int) int {
           </table>
         </div>
 
-        <h3>Grafik running time</h3>
+        <h3>Grafik running time (Best, Average, Worst)</h3>
         <div class="card">
           <div class="opts">
             <label
@@ -236,11 +383,23 @@ func knapsackRekursif(W int, weights, values []int, n int) int {
               ><input type="checkbox" id="logY" checked /> Sumbu waktu
               logaritmik</label
             >
+            <label
+              ><input type="checkbox" id="showBest" checked /> Tampilkan
+              Best</label
+            >
+            <label
+              ><input type="checkbox" id="showAvg" checked /> Tampilkan
+              Average</label
+            >
+            <label
+              ><input type="checkbox" id="showWorst" checked /> Tampilkan
+              Worst</label
+            >
           </div>
           <canvas
             id="chart"
             role="img"
-            aria-label="Grafik running time iteratif dan rekursif dari backend Go"
+            aria-label="Grafik running time Best, Average, dan Worst dari backend Go"
           ></canvas>
         </div>
       </section>
@@ -249,38 +408,79 @@ func knapsackRekursif(W int, weights, values []int, n int) int {
         <h2>Analisis perbandingan</h2>
         <p id="auto" class="meta"></p>
 
+        <div class="card scroll" style="margin: 16px 0">
+          <table>
+            <thead>
+              <tr>
+                <th>Aspek Perbandingan</th>
+                <th>Best Case</th>
+                <th>Average Case</th>
+                <th>Worst Case</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><b>DP Iteratif</b></td>
+                <td><code>&Theta;(n &middot; W)</code></td>
+                <td><code>&Theta;(n &middot; W)</code></td>
+                <td><code>&Theta;(n &middot; W)</code></td>
+              </tr>
+              <tr>
+                <td><b>Rekursi Murni</b></td>
+                <td><code>&Omega;(n)</code> (linear)</td>
+                <td><code>O(2<sup>n</sup>)</code> (pruning parsial)</td>
+                <td><code>&Theta;(2<sup>n</sup>)</code> (pohon penuh)</td>
+              </tr>
+              <tr>
+                <td><b>Jumlah Panggilan Rekursif</b></td>
+                <td><code>n + 1</code> panggilan</td>
+                <td>Bervariasi sesuai kapasitas <code>W</code></td>
+                <td>
+                  <code>2<sup>n+1</sup> - 1</code> panggilan
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
         <h3>Kompleksitas iteratif</h3>
         <p>
-          Algoritma Dynamic Programming iteratif menggunakan dua perulangan
-          bersarang: perulangan luar berjalan sebanyak <code>n</code> kali dan
-          perulangan dalam sebanyak <code>W</code> kali. Setiap sel tabel
-          memerlukan operasi berwaktu konstan <code>O(1)</code>, sehingga
-          kompleksitas waktunya adalah <b><code>&Theta;(n &middot; W)</code></b
+          Algoritma Dynamic Programming iteratif selalu menjalankan dua
+          perulangan bersarang sebanyak <code>n &times; W</code> langkah pada
+          skenario Best, Average, maupun Worst Case. Akibatnya, kompleksitas
+          waktunya bersifat deterministik yaitu
+          <b><code>&Theta;(n &middot; W)</code></b
           >. Ketika kapasitas anggaran <code>W</code> dibuat tetap, waktu
-          eksekusi meningkat secara <b>linear</b> seiring bertambahnya jumlah
-          nasabah <code>n</code>.
+          eksekusi meningkat secara <b>linear</b> terhadap jumlah nasabah
+          <code>n</code> dan tidak terpengaruh oleh urutan maupun distribusi
+          bobot pinjaman.
         </p>
 
         <h3>Kompleksitas rekursif</h3>
         <p>
-          Pada versi rekursi murni, setiap pemanggilan fungsi untuk nasabah yang
-          memenuhi kapasitas bercabang menjadi dua pemanggilan baru untuk
-          <code>n - 1</code>, membentuk pohon biner dengan kedalaman
-          <code>n</code>. Kompleksitas waktu kasus terburuknya adalah
-          <b><code>O(2<sup>n</sup>)</code></b> (eksponensial), sehingga setiap
-          penambahan 1 nasabah berpotensi menggandakan waktu komputasi hingga
-          tidak lagi praktis dijalankan pada <code>n &gt; 32</code>.
+          Sebaliknya, perilaku rekursi murni sangat bergantung pada
+          karakteristik masukan. Pada <b>Best Case</b> (seluruh beban pinjaman
+          melebihi <code>W</code>), pemanggilan hanya berjalan lurus sedalam
+          <code>n</code> sehingga kompleksitasnya <b><code>&Omega;(n)</code></b
+          >. Pada <b>Average Case</b>, sebagian cabang dipangkas ketika sisa
+          kapasitas tidak mencukupi, tetapi pertumbuhan waktunya tetap
+          eksponensial. Pada <b>Worst Case</b> (semua pinjaman muat ke dalam
+          <code>W</code>), setiap tingkat memicu dua pemanggilan rekursif hingga
+          mencapai <code>2<sup>n+1</sup> - 1</code> panggilan dengan
+          kompleksitas <b><code>&Theta;(2<sup>n</sup>)</code></b
+          >.
         </p>
 
         <h3>Perbandingan dan kesimpulan</h3>
         <p>
           Hasil pengujian pada <code>data_knapsack.csv</code> melalui backend Go
-          menunjukkan bahwa kedua algoritma selalu menghasilkan nilai keuntungan
-          maksimal yang identik. Namun, dari sisi efisiensi waktu, pendekatan
-          <b>DP iteratif</b> jauh lebih unggul karena mampu memproses ribuan
-          pengajuan kredit dalam hitungan milidetik, sedangkan
-          <b>rekursi murni</b> mengalami lonjakan waktu eksponensial dan hanya
-          layak untuk ukuran masukan yang sangat kecil.
+          membuktikan bahwa kedua algoritma selalu menghasilkan keuntungan
+          maksimal yang identik di setiap skenario. Namun, untuk sistem
+          perbankan nyata di mana distribusi nominal pinjaman nasabah tidak
+          dapat dijamin selalu berada pada skenario terbaik, pendekatan
+          <b>DP iteratif</b> jauh lebih andal karena memberikan jaminan performa
+          stabil <code>&Theta;(n &middot; W)</code> hingga ribuan nasabah tanpa
+          risiko ledakan waktu eksponensial.
         </p>
       </section>
 
@@ -315,8 +515,15 @@ func knapsackRekursif(W int, weights, values []int, n int) int {
 
     <script>
       const $ = (id) => document.getElementById(id);
-      let results = [];
+      let rowsData = [];
+      let activeTableFilter = "all";
       let maxDatasetRows = 5000;
+
+      const CASE_META = {
+        best: { label: "Best Case", badgeClass: "b-best" },
+        average: { label: "Average Case", badgeClass: "b-avg" },
+        worst: { label: "Worst Case", badgeClass: "b-worst" },
+      };
 
       async function initInfo() {
         if (window.location.protocol === "file:") {
@@ -347,6 +554,20 @@ func knapsackRekursif(W int, weights, values []int, n int) int {
       const fmt = (x) =>
         x >= 100 ? x.toFixed(1) : x >= 1 ? x.toFixed(3) : x.toFixed(4);
 
+      const fmtInt = (x) =>
+        typeof x === "number" ? x.toLocaleString("id-ID") : "-";
+
+      document.querySelectorAll(".filter-btn").forEach((btn) => {
+        btn.onclick = () => {
+          document
+            .querySelectorAll(".filter-btn")
+            .forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          activeTableFilter = btn.dataset.filter;
+          renderTable();
+        };
+      });
+
       $("run").onclick = async () => {
         let sizes = [
           ...new Set(
@@ -356,11 +577,12 @@ func knapsackRekursif(W int, weights, values []int, n int) int {
               .filter((n) => n > 0),
           ),
         ].sort((a, b) => a - b);
-        const W = Math.max(1, parseInt($("W").value, 10) || 5000);
+        const W = Math.max(1, parseInt($("W").value, 10) || 500);
         const maxRec = parseInt($("maxRec").value, 10) || 32;
         const tmo = parseFloat($("tmo").value) || 5;
         const useIt = $("useIt").checked;
         const useRec = $("useRec").checked;
+        const caseMode = $("caseMode").value;
 
         if (!sizes.length || (!useIt && !useRec)) {
           $("status").textContent =
@@ -376,31 +598,52 @@ func knapsackRekursif(W int, weights, values []int, n int) int {
         }
 
         $("run").disabled = true;
-        results = [];
+        rowsData = [];
+        $("summaryCards").style.display = "none";
 
         for (const n of sizes) {
-          $("status").textContent = `Menghitung n = ${n} di Go...`;
+          $("status").textContent =
+            `Menghitung n = ${n} (${caseMode === "all" ? "Best, Average, Worst" : caseMode}) di Go...`;
           try {
             const response = await fetch("/api/run", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ n, W, useIt, useRec, maxRec, tmo }),
+              body: JSON.stringify({
+                n,
+                W,
+                case: caseMode,
+                useIt,
+                useRec,
+                maxRec,
+                tmo,
+              }),
             });
             if (!response.ok)
               throw new Error(
                 "Gagal memproses di server Go (HTTP " + response.status + ")",
               );
             const data = await response.json();
-            results.push({
-              n: data.n,
-              it: data.itMs,
-              rec: data.recMs,
-              recNote: data.recNote || "",
-              vIt: data.vIt,
-              vRec: data.vRec,
-              sel: data.selectedCount,
+
+            ["best", "average", "worst"].forEach((key) => {
+              if (data[key]) {
+                const c = data[key];
+                rowsData.push({
+                  n: data.n,
+                  W: data.W,
+                  caseKey: key,
+                  it: c.itMs,
+                  rec: c.recMs,
+                  recNote: c.recNote || "",
+                  recCalls: c.recCalls || 0,
+                  vIt: c.vIt,
+                  vRec: c.vRec,
+                  sel: c.selectedCount,
+                });
+              }
             });
-            render();
+
+            renderTable();
+            draw();
           } catch (err) {
             $("status").textContent =
               "Error: " +
@@ -416,9 +659,21 @@ func knapsackRekursif(W int, weights, values []int, n int) int {
         summary();
       };
 
-      function render() {
-        $("tbody").innerHTML = results
+      function renderTable() {
+        const filtered =
+          activeTableFilter === "all"
+            ? rowsData
+            : rowsData.filter((r) => r.caseKey === activeTableFilter);
+
+        if (!filtered.length) {
+          $("tbody").innerHTML =
+            '<tr><td colspan="9" class="na">Tidak ada data untuk filter skenario ini.</td></tr>';
+          return;
+        }
+
+        $("tbody").innerHTML = filtered
           .map((r) => {
+            const meta = CASE_META[r.caseKey];
             const same =
               r.vIt != null && r.vRec != null
                 ? r.vIt === r.vRec
@@ -428,14 +683,20 @@ func knapsackRekursif(W int, weights, values []int, n int) int {
             const val = r.vIt != null ? r.vIt : r.vRec;
             const rasio =
               r.it != null && r.rec != null && r.it > 0
-                ? (r.rec / r.it).toFixed(1) + "x"
+                ? (r.rec / r.it).toFixed(2) + "x"
                 : "-";
             const selInfo = r.vIt != null ? `${r.sel} nasabah` : "-";
+            const callsInfo =
+              r.recCalls > 0
+                ? fmtInt(r.recCalls) + (r.rec == null ? "+" : "")
+                : "-";
 
             return `<tr>
       <td>${r.n}</td>
+      <td><span class="badge-case ${meta.badgeClass}">${meta.label}</span></td>
       ${r.it != null ? `<td>${fmt(r.it)}</td>` : '<td class="na">-</td>'}
       ${r.rec != null ? `<td>${fmt(r.rec)}</td>` : `<td class="na">${r.recNote || "-"}</td>`}
+      <td>${callsInfo}</td>
       <td>${rasio}</td>
       <td>${val != null ? val : "-"}</td>
       <td>${selInfo}</td>
@@ -443,25 +704,63 @@ func knapsackRekursif(W int, weights, values []int, n int) int {
     </tr>`;
           })
           .join("");
-        draw();
       }
 
       function summary() {
-        const t = results.find((r) => r.recNote.startsWith("timeout"));
-        const last = [...results].reverse().find((r) => r.rec != null);
-        let s = "";
-        if (last)
-          s += `Hasil Go — Rekursif selesai hingga n = ${last.n} (${fmt(last.rec)} ms). `;
-        if (t) s += `Rekursif melewati batas waktu mulai n = ${t.n}. `;
-        $("auto").textContent = s;
+        const cases = ["best", "average", "worst"];
+        const cardsHtml = [];
+        const notes = [];
+
+        cases.forEach((key) => {
+          const sub = rowsData.filter((r) => r.caseKey === key);
+          if (!sub.length) return;
+          const meta = CASE_META[key];
+          const lastRec = [...sub].reverse().find((r) => r.rec != null);
+          const firstTimeout = sub.find((r) => r.recNote.startsWith("timeout"));
+          const lastIt = [...sub].reverse().find((r) => r.it != null);
+
+          let detail = "";
+          if (lastRec) {
+            detail += `Rekursif selesai hingga <b>n = ${lastRec.n}</b> (${fmt(lastRec.rec)} ms, ${fmtInt(lastRec.recCalls)} panggilan). `;
+          }
+          if (firstTimeout) {
+            detail += `Rekursif <b>timeout</b> mulai n = ${firstTimeout.n}. `;
+          }
+          if (lastIt) {
+            detail += `Iteratif selesai hingga <b>n = ${lastIt.n}</b> (${fmt(lastIt.it)} ms).`;
+          }
+
+          cardsHtml.push(`
+            <div class="summary-box">
+              <span class="badge-case ${meta.badgeClass}">${meta.label}</span>
+              <h4>Ringkasan ${meta.label}</h4>
+              <p>${detail}</p>
+            </div>
+          `);
+
+          if (lastRec) {
+            notes.push(
+              `${meta.label}: rekursif maks n = ${lastRec.n} (${fmt(lastRec.rec)} ms)${firstTimeout ? `, timeout di n = ${firstTimeout.n}` : ""}`,
+            );
+          }
+        });
+
+        if (cardsHtml.length) {
+          $("summaryCards").innerHTML = cardsHtml.join("");
+          $("summaryCards").style.display = "grid";
+        }
+        $("auto").textContent = notes.length
+          ? "Ringkasan Pengujian Go — " + notes.join(" | ")
+          : "";
       }
 
-      // ---------- Grafik Kanvas ----------
+      // ---------- Grafik Kanvas (Best, Average, Worst) ----------
       function css(v) {
         return getComputedStyle(document.documentElement)
           .getPropertyValue(v)
           .trim();
       }
+
       function draw() {
         const cv = $("chart"),
           dpr = window.devicePixelRatio || 1,
@@ -472,42 +771,101 @@ func knapsackRekursif(W int, weights, values []int, n int) int {
         const c = cv.getContext("2d");
         c.scale(dpr, dpr);
         c.clearRect(0, 0, w, h);
+
         const lx = $("logX").checked,
           ly = $("logY").checked;
-        const L = 68,
+        const showBest = $("showBest").checked,
+          showAvg = $("showAvg").checked,
+          showWorst = $("showWorst").checked;
+
+        const L = 70,
           R = 20,
-          T = 20,
+          T = 56,
           B = 48,
           pw = w - L - R,
           ph = h - T - B;
         const ink = css("--ink"),
           mute = css("--mute"),
           line = css("--line");
-        const series = [
+
+        const seriesDefs = [
           {
-            name: "Iteratif (Go)",
-            col: css("--it"),
-            pts: results.filter((r) => r.it != null).map((r) => [r.n, r.it]),
+            name: "Iteratif - Best",
+            col: "#0ea5e9",
+            dash: [5, 4],
+            pts: showBest
+              ? rowsData
+                  .filter((r) => r.caseKey === "best" && r.it != null)
+                  .map((r) => [r.n, r.it])
+              : [],
           },
           {
-            name: "Rekursif (Go)",
-            col: css("--rec"),
-            pts: results.filter((r) => r.rec != null).map((r) => [r.n, r.rec]),
+            name: "Iteratif - Average",
+            col: "#168b87",
+            dash: [],
+            pts: showAvg
+              ? rowsData
+                  .filter((r) => r.caseKey === "average" && r.it != null)
+                  .map((r) => [r.n, r.it])
+              : [],
+          },
+          {
+            name: "Iteratif - Worst",
+            col: "#1d4ed8",
+            dash: [2, 3],
+            pts: showWorst
+              ? rowsData
+                  .filter((r) => r.caseKey === "worst" && r.it != null)
+                  .map((r) => [r.n, r.it])
+              : [],
+          },
+          {
+            name: "Rekursif - Best",
+            col: "#16a34a",
+            dash: [],
+            pts: showBest
+              ? rowsData
+                  .filter((r) => r.caseKey === "best" && r.rec != null)
+                  .map((r) => [r.n, r.rec])
+              : [],
+          },
+          {
+            name: "Rekursif - Average",
+            col: "#d97706",
+            dash: [],
+            pts: showAvg
+              ? rowsData
+                  .filter((r) => r.caseKey === "average" && r.rec != null)
+                  .map((r) => [r.n, r.rec])
+              : [],
+          },
+          {
+            name: "Rekursif - Worst",
+            col: "#d45b4b",
+            dash: [],
+            pts: showWorst
+              ? rowsData
+                  .filter((r) => r.caseKey === "worst" && r.rec != null)
+                  .map((r) => [r.n, r.rec])
+              : [],
           },
         ];
-        const all = series.flatMap((s) => s.pts);
+
+        const activeSeries = seriesDefs.filter((s) => s.pts.length > 0);
+        const all = activeSeries.flatMap((s) => s.pts);
+
         c.font = "12px system-ui,sans-serif";
         if (!all.length) {
           c.fillStyle = mute;
           c.fillText(
-            "Grafik akan muncul setelah pengukuran dijalankan.",
+            "Grafik Best, Average, dan Worst akan muncul setelah pengukuran dijalankan.",
             L,
             T + 20,
           );
           return;
         }
 
-        const xs = results.map((r) => r.n),
+        const xs = [...new Set(all.map((p) => p[0]))].sort((a, b) => a - b),
           xmin = Math.min(...xs),
           xmax = Math.max(...xs);
         const ys = all.map((p) => Math.max(p[1], 0.0001));
@@ -520,7 +878,7 @@ func knapsackRekursif(W int, weights, values []int, n int) int {
           if (ymax === ymin) ymax = ymin * 10;
         } else {
           ymin = 0;
-          ymax *= 1.05;
+          ymax *= 1.08;
         }
 
         const fx = (x) => {
@@ -540,12 +898,13 @@ func knapsackRekursif(W int, weights, values []int, n int) int {
         c.strokeStyle = line;
         c.fillStyle = mute;
         c.lineWidth = 1;
+        c.setLineDash([]);
         c.textAlign = "right";
         const ticks = [];
         if (ly) {
           for (let v = ymin; v <= ymax * 1.001; v *= 10) ticks.push(v);
         } else {
-          for (let i = 0; i <= 5; i++) ticks.push(((ymax / 1.05) * i) / 5);
+          for (let i = 0; i <= 5; i++) ticks.push(((ymax / 1.08) * i) / 5);
         }
 
         ticks.forEach((v) => {
@@ -594,11 +953,13 @@ func knapsackRekursif(W int, weights, values []int, n int) int {
         c.fillText("Waktu eksekusi Go (ms)", 0, 0);
         c.restore();
 
-        series.forEach((s, i) => {
-          if (!s.pts.length) return;
+        // Gambar kurva & legend 2 baris agar rapi
+        const colsPerRow = Math.max(1, Math.floor(pw / 155));
+        activeSeries.forEach((s, i) => {
           c.strokeStyle = s.col;
           c.fillStyle = s.col;
           c.lineWidth = 2;
+          c.setLineDash(s.dash);
           c.beginPath();
           s.pts.forEach((p, k) => {
             const x = fx(p[0]),
@@ -606,19 +967,40 @@ func knapsackRekursif(W int, weights, values []int, n int) int {
             k ? c.lineTo(x, y) : c.moveTo(x, y);
           });
           c.stroke();
+          c.setLineDash([]);
+
           s.pts.forEach((p) => {
             c.beginPath();
             c.arc(fx(p[0]), fy(p[1]), 3.5, 0, 7);
             c.fill();
           });
-          c.fillRect(L + 12 + i * 125, T + 8, 14, 4);
+
+          const colIdx = i % colsPerRow;
+          const rowIdx = Math.floor(i / colsPerRow);
+          const lxPos = L + 8 + colIdx * 155;
+          const lyPos = 14 + rowIdx * 20;
+
+          c.strokeStyle = s.col;
+          c.lineWidth = 3;
+          c.setLineDash(s.dash);
+          c.beginPath();
+          c.moveTo(lxPos, lyPos);
+          c.lineTo(lxPos + 16, lyPos);
+          c.stroke();
+          c.setLineDash([]);
+
           c.fillStyle = ink;
           c.textAlign = "left";
-          c.fillText(s.name, L + 32 + i * 125, T + 14);
+          c.fillText(s.name, lxPos + 22, lyPos + 4);
         });
       }
 
-      $("logX").onchange = $("logY").onchange = draw;
+      $("logX").onchange =
+        $("logY").onchange =
+        $("showBest").onchange =
+        $("showAvg").onchange =
+        $("showWorst").onchange =
+          draw;
       window.addEventListener("resize", draw);
       matchMedia("(prefers-color-scheme: dark)").addEventListener(
         "change",

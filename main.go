@@ -8,14 +8,24 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
 )
 
+type Item struct {
+	Weight int
+	Value  int
+}
+
 var (
-	weightsAll []int
-	valuesAll  []int
+	weightsAvg   []int
+	valuesAvg    []int
+	weightsBest  []int
+	valuesBest   []int
+	weightsWorst []int
+	valuesWorst  []int
 )
 
 type InfoResponse struct {
@@ -26,20 +36,29 @@ type InfoResponse struct {
 type RunRequest struct {
 	N      int     `json:"n"`
 	W      int     `json:"W"`
+	Case   string  `json:"case"` // "all", "best", "average", "worst"
 	UseIt  bool    `json:"useIt"`
 	UseRec bool    `json:"useRec"`
 	MaxRec int     `json:"maxRec"`
 	Tmo    float64 `json:"tmo"`
 }
 
-type RunResponse struct {
-	N             int      `json:"n"`
+type CaseResult struct {
 	ItMs          *float64 `json:"itMs"`
 	RecMs         *float64 `json:"recMs"`
 	RecNote       string   `json:"recNote"`
+	RecCalls      uint64   `json:"recCalls"`
 	VIt           *int     `json:"vIt"`
 	VRec          *int     `json:"vRec"`
 	SelectedCount int      `json:"selectedCount"`
+}
+
+type RunResponse struct {
+	N       int         `json:"n"`
+	W       int         `json:"W"`
+	Best    *CaseResult `json:"best,omitempty"`
+	Average *CaseResult `json:"average,omitempty"`
+	Worst   *CaseResult `json:"worst,omitempty"`
 }
 
 func maxInt(a, b int) int {
@@ -49,18 +68,18 @@ func maxInt(a, b int) int {
 	return b
 }
 
-// 1. MEMBACA DATASET CSV (Otomatis mendeteksi pemisah ',' atau ';')
-func loadDataset(filename string) ([]int, []int, error) {
+// 1. MEMBACA DATASET CSV & MENYIAPKAN DATA BEST, AVERAGE, WORST
+func loadDataset(filename string) error {
 	file, err := os.Open(filename)
 	if err != nil {
-		return nil, nil, err
+		return err
 	}
 	defer file.Close()
 
 	bufReader := bufio.NewReader(file)
 	firstLine, err := bufReader.Peek(1024)
 	if err != nil && len(firstLine) == 0 {
-		return nil, nil, err
+		return err
 	}
 
 	reader := csv.NewReader(bufReader)
@@ -72,10 +91,10 @@ func loadDataset(filename string) ([]int, []int, error) {
 
 	records, err := reader.ReadAll()
 	if err != nil {
-		return nil, nil, err
+		return err
 	}
 	if len(records) < 2 {
-		return nil, nil, fmt.Errorf("file CSV kosong atau tidak memiliki data")
+		return fmt.Errorf("file CSV kosong atau tidak memiliki data")
 	}
 
 	weightCol, valueCol := -1, -1
@@ -89,12 +108,10 @@ func loadDataset(filename string) ([]int, []int, error) {
 	}
 
 	if weightCol == -1 || valueCol == -1 {
-		return nil, nil, fmt.Errorf("kolom 'weight' atau 'value' tidak ditemukan di header CSV")
+		return fmt.Errorf("kolom 'weight' atau 'value' tidak ditemukan di header CSV")
 	}
 
-	var weights []int
-	var values []int
-
+	var items []Item
 	for i := 1; i < len(records); i++ {
 		wStr := strings.TrimSpace(records[i][weightCol])
 		vStr := strings.TrimSpace(records[i][valueCol])
@@ -104,16 +121,54 @@ func loadDataset(filename string) ([]int, []int, error) {
 		if err1 != nil || err2 != nil {
 			continue
 		}
-
-		weights = append(weights, w)
-		values = append(values, v)
+		items = append(items, Item{Weight: w, Value: v})
 	}
 
-	return weights, values, nil
+	n := len(items)
+	weightsAvg = make([]int, n)
+	valuesAvg = make([]int, n)
+	for i, it := range items {
+		weightsAvg[i] = it.Weight
+		valuesAvg[i] = it.Value
+	}
+
+	// Best Case: urutkan weight dari terbesar ke terkecil (banyak item > W -> pruning maksimal)
+	bestItems := make([]Item, n)
+	copy(bestItems, items)
+	sort.Slice(bestItems, func(i, j int) bool {
+		if bestItems[i].Weight == bestItems[j].Weight {
+			return bestItems[i].Value < bestItems[j].Value
+		}
+		return bestItems[i].Weight > bestItems[j].Weight
+	})
+	weightsBest = make([]int, n)
+	valuesBest = make([]int, n)
+	for i, it := range bestItems {
+		weightsBest[i] = it.Weight
+		valuesBest[i] = it.Value
+	}
+
+	// Worst Case: urutkan weight dari terkecil ke terbesar (semua item muat -> percabangan penuh 2^n)
+	worstItems := make([]Item, n)
+	copy(worstItems, items)
+	sort.Slice(worstItems, func(i, j int) bool {
+		if worstItems[i].Weight == worstItems[j].Weight {
+			return worstItems[i].Value > worstItems[j].Value
+		}
+		return worstItems[i].Weight < worstItems[j].Weight
+	})
+	weightsWorst = make([]int, n)
+	valuesWorst = make([]int, n)
+	for i, it := range worstItems {
+		weightsWorst[i] = it.Weight
+		valuesWorst[i] = it.Value
+	}
+
+	return nil
 }
 
 // 2. ALGORITMA 0/1 KNAPSACK - VERSI ITERATIF (Dynamic Programming - Tabulation)
-// Kompleksitas Waktu: O(n * W) | Kompleksitas Ruang: O(n * W)
+// Kompleksitas Waktu: Theta(n * W) | Kompleksitas Ruang: O(n * W)
 func knapsackIteratif(W int, weights, values []int) (int, []int) {
 	n := len(weights)
 
@@ -149,7 +204,7 @@ func knapsackIteratif(W int, weights, values []int) (int, []int) {
 }
 
 // 3. ALGORITMA 0/1 KNAPSACK - VERSI REKURSIF MURNI (dengan batas waktu/timeout)
-// Kompleksitas Waktu: O(2^n) | Kompleksitas Ruang: O(n)
+// Kompleksitas Waktu: Best Omega(n) | Average & Worst O(2^n) | Kompleksitas Ruang: O(n)
 func knapsackRekursif(ctx context.Context, W int, weights, values []int, n int, calls *uint64) (int, bool) {
 	*calls++
 	if (*calls & 65535) == 0 {
@@ -180,16 +235,97 @@ func knapsackRekursif(ctx context.Context, W int, weights, values []int, n int, 
 	return maxInt(ambil, lewati), true
 }
 
-// Handler untuk informasi dataset yang dimuat
+func runSingleCase(caseType string, n, W int, useIt, useRec bool, maxRec int, tmo float64) *CaseResult {
+	var wSub, vSub []int
+	switch caseType {
+	case "best":
+		wSub = weightsBest[:n]
+		vSub = valuesBest[:n]
+	case "worst":
+		wSub = weightsWorst[:n]
+		vSub = valuesWorst[:n]
+	default:
+		wSub = weightsAvg[:n]
+		vSub = valuesAvg[:n]
+	}
+
+	res := &CaseResult{}
+
+	// 1. Pengukuran Iteratif
+	if useIt {
+		t0 := time.Now()
+		hasilIt, terpilih := knapsackIteratif(W, wSub, vSub)
+		durasi := time.Since(t0)
+
+		ms := float64(durasi.Nanoseconds()) / 1e6
+		if ms < 15.0 {
+			reps := 100
+			tStart := time.Now()
+			for rep := 0; rep < reps; rep++ {
+				hasilIt, terpilih = knapsackIteratif(W, wSub, vSub)
+			}
+			ms = float64(time.Since(tStart).Nanoseconds()) / float64(reps) / 1e6
+		}
+
+		res.ItMs = &ms
+		res.VIt = &hasilIt
+		res.SelectedCount = len(terpilih)
+	}
+
+	// 2. Pengukuran Rekursif
+	if useRec {
+		if n > maxRec {
+			res.RecNote = fmt.Sprintf("dilewati (n > %d)", maxRec)
+		} else {
+			timeoutDur := time.Duration(tmo * float64(time.Second))
+			if timeoutDur <= 0 {
+				timeoutDur = 5 * time.Second
+			}
+			ctx, cancel := context.WithTimeout(context.Background(), timeoutDur)
+			defer cancel()
+
+			var calls uint64
+			t0 := time.Now()
+			hasilRek, ok := knapsackRekursif(ctx, W, wSub, vSub, n, &calls)
+			durasi := time.Since(t0)
+			res.RecCalls = calls
+
+			if !ok {
+				res.RecNote = fmt.Sprintf("timeout (> %.1f s)", tmo)
+			} else {
+				ms := float64(durasi.Nanoseconds()) / 1e6
+				if ms < 5.0 {
+					reps := 50
+					tStart := time.Now()
+					allOk := true
+					for rep := 0; rep < reps; rep++ {
+						var c uint64
+						if _, okRep := knapsackRekursif(ctx, W, wSub, vSub, n, &c); !okRep {
+							allOk = false
+							break
+						}
+					}
+					if allOk {
+						ms = float64(time.Since(tStart).Nanoseconds()) / float64(reps) / 1e6
+					}
+				}
+				res.RecMs = &ms
+				res.VRec = &hasilRek
+			}
+		}
+	}
+
+	return res
+}
+
 func handleInfo(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(InfoResponse{
-		TotalRows: len(weightsAll),
+		TotalRows: len(weightsAvg),
 		Filename:  "data_knapsack.csv",
 	})
 }
 
-// Handler untuk menjalankan pengukuran per ukuran input n
 func handleRun(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
@@ -202,83 +338,32 @@ func handleRun(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if req.N > len(weightsAll) {
-		req.N = len(weightsAll)
+	if req.N > len(weightsAvg) {
+		req.N = len(weightsAvg)
 	}
 	if req.N < 1 {
 		req.N = 1
 	}
 	if req.W < 1 {
-		req.W = 1000
+		req.W = 500
+	}
+	if req.Case == "" {
+		req.Case = "all"
 	}
 
-	wSub := weightsAll[:req.N]
-	vSub := valuesAll[:req.N]
+	resp := RunResponse{N: req.N, W: req.W}
 
-	resp := RunResponse{N: req.N}
-
-	// 1. Pengukuran Iteratif (diulang jika sangat cepat agar presisi di timer Windows)
-	if req.UseIt {
-		t0 := time.Now()
-		hasilIt, terpilih := knapsackIteratif(req.W, wSub, vSub)
-		durasi := time.Since(t0)
-
-		ms := float64(durasi.Nanoseconds()) / 1e6
-		if ms < 15.0 {
-			reps := 100
-			tStart := time.Now()
-			for rep := 0; rep < reps; rep++ {
-				hasilIt, terpilih = knapsackIteratif(req.W, wSub, vSub)
-			}
-			ms = float64(time.Since(tStart).Nanoseconds()) / float64(reps) / 1e6
-		}
-
-		resp.ItMs = &ms
-		resp.VIt = &hasilIt
-		resp.SelectedCount = len(terpilih)
-	}
-
-	// 2. Pengukuran Rekursif
-	if req.UseRec {
-		if req.N > req.MaxRec {
-			resp.RecNote = fmt.Sprintf("dilewati (n > %d)", req.MaxRec)
-		} else {
-			timeoutDur := time.Duration(req.Tmo * float64(time.Second))
-			if timeoutDur <= 0 {
-				timeoutDur = 5 * time.Second
-			}
-			ctx, cancel := context.WithTimeout(context.Background(), timeoutDur)
-			defer cancel()
-
-			var calls uint64
-			t0 := time.Now()
-			hasilRek, ok := knapsackRekursif(ctx, req.W, wSub, vSub, req.N, &calls)
-			durasi := time.Since(t0)
-
-			if !ok {
-				resp.RecNote = fmt.Sprintf("timeout (> %.1f s)", req.Tmo)
-			} else {
-				ms := float64(durasi.Nanoseconds()) / 1e6
-				// Jika selesai sangat cepat (< 5 ms), ulangi beberapa kali untuk presisi
-				if ms < 5.0 {
-					reps := 50
-					tStart := time.Now()
-					allOk := true
-					for rep := 0; rep < reps; rep++ {
-						var c uint64
-						if _, okRep := knapsackRekursif(ctx, req.W, wSub, vSub, req.N, &c); !okRep {
-							allOk = false
-							break
-						}
-					}
-					if allOk {
-						ms = float64(time.Since(tStart).Nanoseconds()) / float64(reps) / 1e6
-					}
-				}
-				resp.RecMs = &ms
-				resp.VRec = &hasilRek
-			}
-		}
+	switch req.Case {
+	case "best":
+		resp.Best = runSingleCase("best", req.N, req.W, req.UseIt, req.UseRec, req.MaxRec, req.Tmo)
+	case "average":
+		resp.Average = runSingleCase("average", req.N, req.W, req.UseIt, req.UseRec, req.MaxRec, req.Tmo)
+	case "worst":
+		resp.Worst = runSingleCase("worst", req.N, req.W, req.UseIt, req.UseRec, req.MaxRec, req.Tmo)
+	default:
+		resp.Best = runSingleCase("best", req.N, req.W, req.UseIt, req.UseRec, req.MaxRec, req.Tmo)
+		resp.Average = runSingleCase("average", req.N, req.W, req.UseIt, req.UseRec, req.MaxRec, req.Tmo)
+		resp.Worst = runSingleCase("worst", req.N, req.W, req.UseIt, req.UseRec, req.MaxRec, req.Tmo)
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -286,18 +371,15 @@ func handleRun(w http.ResponseWriter, r *http.Request) {
 }
 
 func main() {
-	var err error
-	weightsAll, valuesAll, err = loadDataset("data_knapsack.csv")
-	if err != nil {
+	if err := loadDataset("data_knapsack.csv"); err != nil {
 		fmt.Println("Gagal memuat data_knapsack.csv:", err)
 		return
 	}
 
-	fmt.Printf("Berhasil memuat %d data pengajuan kredit dari data_knapsack.csv\n", len(weightsAll))
+	fmt.Printf("Berhasil memuat %d data pengajuan kredit dari data_knapsack.csv (Best, Average, Worst siap)\n", len(weightsAvg))
 	fmt.Println("Buka browser dan akses: http://localhost:8080")
 	fmt.Println("Tekan Ctrl+C di terminal untuk menghentikan server.")
 
-	// Menyajikan index.html dan style.css dari folder saat ini
 	http.Handle("/", http.FileServer(http.Dir(".")))
 	http.HandleFunc("/api/info", handleInfo)
 	http.HandleFunc("/api/run", handleRun)
