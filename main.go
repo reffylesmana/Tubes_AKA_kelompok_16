@@ -167,10 +167,8 @@ func loadDataset(filename string) error {
 	return nil
 }
 
-// =========================================================================
-// ALGORITMA 1: DP ITERATIF LENGKAP (Bottom-Up Tabulation + Backtracking)
+// 2. ALGORITMA 0/1 KNAPSACK - VERSI ITERATIF (Dynamic Programming - Tabulation)
 // Kompleksitas Waktu: Theta(n * W) | Kompleksitas Ruang: O(n * W)
-// =========================================================================
 func knapsackIteratif(W int, weights, values []int) (int, []int) {
 	n := len(weights)
 
@@ -205,10 +203,8 @@ func knapsackIteratif(W int, weights, values []int) (int, []int) {
 	return dp[n][W], terpilih
 }
 
-// =========================================================================
-// ALGORITMA 4: REKURSI MURNI STANDAR (Top-Down Brute-Force Tree)
-// Kompleksitas Waktu: Best Omega(n) | Average & Worst O(2^n) | Ruang: O(n)
-// =========================================================================
+// 3. ALGORITMA 0/1 KNAPSACK - VERSI REKURSIF MURNI (dengan batas waktu/timeout)
+// Kompleksitas Waktu: Best Omega(n) | Average & Worst O(2^n) | Kompleksitas Ruang: O(n)
 func knapsackRekursif(ctx context.Context, W int, weights, values []int, n int, calls *uint64) (int, bool) {
 	*calls++
 	if (*calls & 65535) == 0 {
@@ -255,7 +251,7 @@ func runSingleCase(caseType string, n, W int, useIt, useRec bool, maxRec int, tm
 
 	res := &CaseResult{}
 
-	// 1. Pengukuran Algoritma 1 (DP Iteratif Lengkap)
+	// 1. Pengukuran Iteratif
 	if useIt {
 		t0 := time.Now()
 		hasilIt, terpilih := knapsackIteratif(W, wSub, vSub)
@@ -276,7 +272,7 @@ func runSingleCase(caseType string, n, W int, useIt, useRec bool, maxRec int, tm
 		res.SelectedCount = len(terpilih)
 	}
 
-	// 2. Pengukuran Algoritma 4 (Rekursi Murni Standar)
+	// 2. Pengukuran Rekursif
 	if useRec {
 		if n > maxRec {
 			res.RecNote = fmt.Sprintf("dilewati (n > %d)", maxRec)
@@ -286,6 +282,7 @@ func runSingleCase(caseType string, n, W int, useIt, useRec bool, maxRec int, tm
 				timeoutDur = 5 * time.Second
 			}
 			ctx, cancel := context.WithTimeout(context.Background(), timeoutDur)
+			defer cancel()
 
 			var calls uint64
 			t0 := time.Now()
@@ -315,7 +312,6 @@ func runSingleCase(caseType string, n, W int, useIt, useRec bool, maxRec int, tm
 				res.RecMs = &ms
 				res.VRec = &hasilRek
 			}
-			cancel()
 		}
 	}
 
