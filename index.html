@@ -176,27 +176,36 @@
             </p>
             <pre>
 func knapsackIteratif(W int, weights, values []int) (int, []int) {
-    n := len(weights)
-    dp := make([][]int, n+1)
-    for i := range dp { dp[i] = make([]int, W+1) }
-    for i := 1; i &lt;= n; i++ {
-        for w := 1; w &lt;= W; w++ {
-            if weights[i-1] &lt;= w {
-                dp[i][w] = maxInt(dp[i-1][w], values[i-1]+dp[i-1][w-weights[i-1]])
-            } else {
-                dp[i][w] = dp[i-1][w]
-            }
-        }
-    }
-    var terpilih []int
-    sisaW := W
-    for i := n; i &gt; 0; i-- {
-        if dp[i][sisaW] != dp[i-1][sisaW] {
-            terpilih = append(terpilih, i)
-            sisaW -= weights[i-1]
-        }
-    }
-    return dp[n][W], terpilih
+	n := len(weights)
+
+	dp := make([][]int, n+1)
+	for i := range dp {
+		dp[i] = make([]int, W+1)
+	}
+
+	for i := 1; i <= n; i++ {
+		wt := weights[i-1]
+		val := values[i-1]
+
+		for w := 1; w <= W; w++ {
+			if wt <= w {
+				dp[i][w] = maxInt(dp[i-1][w], val+dp[i-1][w-wt])
+			} else {
+				dp[i][w] = dp[i-1][w]
+			}
+		}
+	}
+
+	var terpilih []int
+	sisaW := W
+	for i := n; i > 0; i-- {
+		if dp[i][sisaW] != dp[i-1][sisaW] {
+			terpilih = append(terpilih, i)
+			sisaW -= weights[i-1]
+		}
+	}
+
+	return dp[n][W], terpilih
 }</pre
             >
             <p>
