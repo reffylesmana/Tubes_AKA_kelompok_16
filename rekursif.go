@@ -3,7 +3,6 @@ package main
 import "context"
 
 // ALGORITMA KNAPSACK REKURSIF MURNI
-// Brute Force
 // Kompleksitas waktu: O(2^n)
 // Kompleksitas ruang: O(n)
 

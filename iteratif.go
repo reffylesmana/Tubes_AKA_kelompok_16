@@ -1,7 +1,6 @@
 package main
 
 // ALGORITMA KNAPSACK ITERATIF
-// Dynamic Programming - Bottom Up Tabulation
 // Kompleksitas waktu: Theta(n * W)
 // Kompleksitas ruang: O(n * W)
 
