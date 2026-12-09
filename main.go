@@ -151,116 +151,7 @@ func loadDataset(filename string) error {
 	return nil
 }
 
-// 2. ALGORITMA KNAPSACK ITERATIF
-// Dynamic Programming - Bottom Up Tabulation
-// Kompleksitas waktu: Theta(n * W)
-// Kompleksitas ruang: O(n * W)
-
-func knapsackIteratif(W int, weights, values []int) (int, []int) {
-	n := len(weights)
-
-	dp := make([][]int, n+1)
-
-	for i := range dp {
-		dp[i] = make([]int, W+1)
-	}
-
-	for i := 1; i <= n; i++ {
-		wt := weights[i-1]
-		val := values[i-1]
-
-		for w := 1; w <= W; w++ {
-			if wt <= w {
-				dp[i][w] = maxInt(
-					dp[i-1][w],
-					val+dp[i-1][w-wt],
-				)
-			} else {
-				dp[i][w] = dp[i-1][w]
-			}
-		}
-	}
-
-	// Backtracking untuk mencari item terpilih.
-	var terpilih []int
-	sisaW := W
-
-	for i := n; i > 0; i-- {
-		if dp[i][sisaW] != dp[i-1][sisaW] {
-			terpilih = append(terpilih, i)
-			sisaW -= weights[i-1]
-		}
-	}
-
-	return dp[n][W], terpilih
-}
-
-// 3. ALGORITMA KNAPSACK REKURSIF MURNI
-// Brute Force
-// Kompleksitas waktu: O(2^n)
-// Kompleksitas ruang: O(n)
-
-func knapsackRekursif(
-	ctx context.Context,
-	W int,
-	weights, values []int,
-	n int,
-	calls *uint64,
-) (int, bool) {
-
-	*calls++
-
-	// Memeriksa timeout setiap 65536 pemanggilan.
-	if (*calls & 65535) == 0 {
-		if ctx.Err() != nil {
-			return 0, false
-		}
-	}
-
-	if n == 0 || W == 0 {
-		return 0, true
-	}
-
-	if weights[n-1] > W {
-		return knapsackRekursif(
-			ctx, W, weights, values, n-1, calls,
-		)
-	}
-
-	// Cabang mengambil item.
-	ambilVal, ok1 := knapsackRekursif(
-		ctx,
-		W-weights[n-1],
-		weights,
-		values,
-		n-1,
-		calls,
-	)
-
-	if !ok1 {
-		return 0, false
-	}
-
-	ambil := values[n-1] + ambilVal
-
-	// Cabang tidak mengambil item.
-	lewati, ok2 := knapsackRekursif(
-		ctx,
-		W,
-		weights,
-		values,
-		n-1,
-		calls,
-	)
-
-	if !ok2 {
-		return 0, false
-	}
-
-	return maxInt(ambil, lewati), true
-}
-
-// 4. MENJALANKAN PENGUJIAN
+// 2. MENJALANKAN PENGUJIAN
 // Menggunakan satu dataset dengan urutan asli.
 
 func runSingleCase(
@@ -386,7 +277,7 @@ func runSingleCase(
 	return res
 }
 
-// 5. INFORMASI DATASET
+// 3. INFORMASI DATASET
 
 func handleInfo(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
@@ -397,7 +288,7 @@ func handleInfo(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// 6. API UNTUK MENJALANKAN PENGUJIAN
+// 4. API UNTUK MENJALANKAN PENGUJIAN
 
 func handleRun(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
@@ -461,7 +352,7 @@ func handleRun(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(resp)
 }
 
-// 7. MAIN PROGRAM
+// 5. MAIN PROGRAM
 
 func main() {
 	if err := loadDataset("data_knapsack.csv"); err != nil {
