@@ -6,14 +6,7 @@ import "context"
 // Kompleksitas waktu: O(2^n)
 // Kompleksitas ruang: O(n)
 
-func knapsackRekursif(
-	ctx context.Context,
-	W int,
-	weights, values []int,
-	n int,
-	calls *uint64,
-) (int, bool) {
-
+func knapsackRekursif(ctx context.Context,W int,weights, values []int,n int,calls *uint64,) (int, bool) {
 	*calls++
 
 	// Memeriksa timeout setiap 65536 pemanggilan.
@@ -28,20 +21,11 @@ func knapsackRekursif(
 	}
 
 	if weights[n-1] > W {
-		return knapsackRekursif(
-			ctx, W, weights, values, n-1, calls,
-		)
+		return knapsackRekursif(ctx, W, weights, values, n-1, calls,)
 	}
 
 	// Cabang mengambil item.
-	ambilVal, ok1 := knapsackRekursif(
-		ctx,
-		W-weights[n-1],
-		weights,
-		values,
-		n-1,
-		calls,
-	)
+	ambilVal, ok1 := knapsackRekursif(ctx,W-weights[n-1],weights,values,n-1,calls,)
 
 	if !ok1 {
 		return 0, false
@@ -50,14 +34,7 @@ func knapsackRekursif(
 	ambil := values[n-1] + ambilVal
 
 	// Cabang tidak mengambil item.
-	lewati, ok2 := knapsackRekursif(
-		ctx,
-		W,
-		weights,
-		values,
-		n-1,
-		calls,
-	)
+	lewati, ok2 := knapsackRekursif(ctx,W,weights,values,n-1,calls,)
 
 	if !ok2 {
 		return 0, false

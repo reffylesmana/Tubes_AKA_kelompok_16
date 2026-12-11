@@ -20,7 +20,7 @@
       <header>
         <h1>
           Alokasi Dana Kredit dengan 0/1 Knapsack: Dynamic Programming
-          (Iteratif) vs Rekursi Murni
+          (Iteratif) vs Rekursif Top-Down
         </h1>
         <p class="meta">
           Tugas Besar Analisis Kompleksitas Algoritma &mdash; Semester Ganjil
@@ -158,56 +158,72 @@ func knapsackRekursif(
 	calls *uint64,
 ) (int, bool) {
 
-	*calls++
-
-	// Memeriksa timeout setiap 65536 pemanggilan.
-	if (*calls & 65535) == 0 {
-		if ctx.Err() != nil {
-			return 0, false
-		}
-	}
-
-	if n == 0 || W == 0 {
+	if n <= 0 || W <= 0 {
+		*calls++
 		return 0, true
 	}
 
-	if weights[n-1] > W {
-		return knapsackRekursif(
-			ctx, W, weights, values, n-1, calls,
-		)
+	if n > len(weights) {
+		n = len(weights)
 	}
 
-	// Cabang mengambil item.
-	ambilVal, ok1 := knapsackRekursif(
-		ctx,
-		W-weights[n-1],
-		weights,
-		values,
-		n-1,
-		calls,
-	)
-
-	if !ok1 {
-		return 0, false
+	// Inisialisasi tabel memoization berukuran (n + 1) x (W + 1) dengan nilai -1.
+	memo := make([][]int, n+1)
+	for i := range memo {
+		memo[i] = make([]int, W+1)
+		for w := range memo[i] {
+			memo[i][w] = -1
+		}
 	}
 
-	ambil := values[n-1] + ambilVal
+	var solve func(i, sisaW int) (int, bool)
+	solve = func(i, sisaW int) (int, bool) {
+		*calls++
 
-	// Cabang tidak mengambil item.
-	lewati, ok2 := knapsackRekursif(
-		ctx,
-		W,
-		weights,
-		values,
-		n-1,
-		calls,
-	)
+		// Memeriksa timeout setiap 65536 pemanggilan.
+		if (*calls & 65535) == 0 {
+			if ctx.Err() != nil {
+				return 0, false
+			}
+		}
 
-	if !ok2 {
-		return 0, false
+		if i == 0 || sisaW == 0 {
+			return 0, true
+		}
+
+		// Jika submasalah (i, sisaW) sudah pernah dihitung, langsung kembalikan nilainya.
+		if memo[i][sisaW] != -1 {
+			return memo[i][sisaW], true
+		}
+
+		if weights[i-1] > sisaW {
+			res, ok := solve(i-1, sisaW)
+			if !ok {
+				return 0, false
+			}
+			memo[i][sisaW] = res
+			return res, true
+		}
+
+		// Cabang mengambil item.
+		ambilVal, ok1 := solve(i-1, sisaW-weights[i-1])
+		if !ok1 {
+			return 0, false
+		}
+
+		ambil := values[i-1] + ambilVal
+
+		// Cabang tidak mengambil item.
+		lewati, ok2 := solve(i-1, sisaW)
+		if !ok2 {
+			return 0, false
+		}
+
+		memo[i][sisaW] = maxInt(ambil, lewati)
+		return memo[i][sisaW], true
 	}
 
-	return maxInt(ambil, lewati), true
+	return solve(n, W)
 }</pre
             >
             <p>
@@ -281,7 +297,13 @@ func knapsackRekursif(
             </div>
             <div>
               <label for="maxRec">Maks n untuk rekursif</label>
-              <input type="number" id="maxRec" value="32" min="1" max="40" />
+              <input
+                type="number"
+                id="maxRec"
+                value="5000"
+                min="1"
+                max="5000"
+              />
             </div>
             <div>
               <label for="tmo">Batas waktu rekursif (detik)</label>

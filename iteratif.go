@@ -40,5 +40,10 @@ func knapsackIteratif(W int, weights, values []int) (int, []int) {
 		}
 	}
 
+	// Membalik urutan agar indeks nasabah terpilih terurut menaik (1..n).
+	for l, r := 0, len(terpilih)-1; l < r; l, r = l+1, r-1 {
+		terpilih[l], terpilih[r] = terpilih[r], terpilih[l]
+	}
+
 	return dp[n][W], terpilih
 }

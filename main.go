@@ -320,7 +320,7 @@ func handleRun(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if req.MaxRec <= 0 {
-		req.MaxRec = 32
+		req.MaxRec = len(weights)
 	}
 
 	if req.Tmo <= 0 {
