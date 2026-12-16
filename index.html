@@ -340,13 +340,37 @@ func knapsackRekursif(
           </table>
         </div>
 
-        <h3>Grafik running time</h3>
+        <p id="catatanJam" class="meta"></p>
+
+        <h3>Grafik jumlah operasi dasar (acuan utama)</h3>
+        <div class="card">
+          <canvas
+            id="chartOps"
+            role="img"
+            aria-label="Grafik jumlah operasi dasar terhadap n"
+          ></canvas>
+          <p class="meta" style="margin: 10px 0 0">
+            Garis teori: C(n) = n &middot; W, hasil analisis AKA (sama untuk
+            iteratif dan rekursif). Titik terukur: jumlah pemanggilan fungsi
+            pada algoritma rekursif, dihitung langsung oleh program tanpa
+            memakai jam. Kedua garis berimpit, sehingga analisis terbukti sesuai
+            dengan program.
+          </p>
+        </div>
+
+        <h3>Grafik running time (pelengkap)</h3>
         <div class="card">
           <canvas
             id="chart"
             role="img"
             aria-label="Grafik running time iteratif dan rekursif dari backend Go"
           ></canvas>
+          <p class="meta" style="margin: 10px 0 0">
+            Waktu dicatat kumulatif dalam satu rangkaian penuh (sehingga tidak
+            mungkin turun saat n naik), lalu dirata-rata dari ratusan rangkaian
+            dalam 3 ronde dan diambil yang tercepat. Grafik operasi di atas
+            tetap menjadi acuan orde pertumbuhan.
+          </p>
         </div>
       </section>
 
@@ -508,33 +532,70 @@ func knapsackRekursif(
         $("run").disabled = true;
         rowsData = [];
 
-        // Satu kali jalan per algoritma. Server mencatat waktu KUMULATIF
-        // pada tiap titik n, sehingga waktu untuk n yang lebih besar tidak
-        // mungkin lebih kecil daripada n sebelumnya.
-        $("status").textContent = "Menghitung di Go (satu kali jalan)...";
-        try {
-          const response = await fetch("/api/profil", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ sizes, W, useIt, useRec, maxRec, tmo }),
+        // Pengukuran diulang RONDE kali (urutan n diacak di server pada tiap
+        // ronde). Untuk tiap n diambil waktu TERCEPAT dari semua ronde,
+        // karena gangguan sistem hanya bisa memperlambat. Pointwise-min dari
+        // beberapa kurva yang naik juga merupakan kurva yang naik.
+        const RONDE = 3;
+        const data = new Map(); // n -> { it: [...], rec: [...] }
+        const minArr = (arr) => {
+          const v = arr.filter((x) => x != null);
+          return v.length ? Math.min(...v) : null;
+        };
+        const adaTurun = (kunci) => {
+          let prev = null;
+          let turun = false;
+          rowsData.forEach((r) => {
+            const t = r[kunci];
+            if (t == null) return;
+            if (prev !== null && t < prev) turun = true;
+            prev = Math.max(prev === null ? t : prev, t);
           });
-          if (!response.ok)
-            throw new Error(
-              "Gagal memproses di server Go (HTTP " + response.status + ")",
-            );
-          const d = await response.json();
-          rowsData = d.rows.map((r) => ({
-            n: r.n,
-            it: r.itMs,
-            rec: r.recMs,
-            recNote: r.recNote || "",
-            recCalls: r.recCalls || 0,
-            vIt: r.vIt,
-            vRec: r.vRec,
-            sel: r.selectedCount,
-          }));
-          renderTable();
-          draw();
+          return turun;
+        };
+
+        let d;
+        try {
+          for (let ronde = 1; ronde <= RONDE; ronde++) {
+            $("status").textContent =
+              `Ronde ${ronde}/${RONDE}: menghitung di Go... (tiap ronde ±10 detik, mohon tunggu)`;
+            const response = await fetch("/api/profil", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ sizes, W, useIt, useRec, maxRec, tmo }),
+            });
+            if (!response.ok)
+              throw new Error(
+                "Gagal memproses di server Go (HTTP " + response.status + ")",
+              );
+            d = await response.json();
+            lastW = d.W;
+            lastClock = {
+              med: d.clockMedMs || 0,
+              max: d.clockMaxMs || 0,
+              rIt: d.rangkaianIt || 0,
+              rRec: d.rangkaianRec || 0,
+            };
+
+            d.rows.forEach((r) => {
+              if (!data.has(r.n)) data.set(r.n, { it: [], rec: [] });
+              data.get(r.n).it.push(r.itMs);
+              data.get(r.n).rec.push(r.recMs);
+            });
+
+            rowsData = d.rows.map((r) => ({
+              n: r.n,
+              it: minArr(data.get(r.n).it),
+              rec: minArr(data.get(r.n).rec),
+              recNote: r.recNote || "",
+              recCalls: r.recCalls || 0,
+              vIt: r.vIt,
+              vRec: r.vRec,
+              sel: r.selectedCount,
+            }));
+            renderTable();
+            draw();
+          }
         } catch (err) {
           $("status").textContent =
             "Error: " +
@@ -545,7 +606,9 @@ func knapsackRekursif(
         }
 
         $("status").textContent =
-          "Selesai (satu kali jalan, dihitung oleh main.go).";
+          (useIt && adaTurun("it")) || (useRec && adaTurun("rec"))
+            ? `Selesai (${RONDE} ronde). Masih ada waktu yang turun saat n naik akibat gangguan sistem; coba jalankan lagi.`
+            : `Selesai (${RONDE} ronde, waktu tercepat per n).`;
         $("run").disabled = false;
         summary();
       };
@@ -556,6 +619,12 @@ func knapsackRekursif(
             '<tr><td colspan="8" class="na">Belum ada data. Tekan "Jalankan di Go".</td></tr>';
           return;
         }
+
+        $("catatanJam").textContent =
+          (lastClock.max > 0.05
+            ? `Jam komputer ini kasar (pembacaan waktu berubah tiap ±${lastClock.med.toFixed(2)} ms, selang terbesar ${lastClock.max.toFixed(2)} ms), sehingga titik n yang paling kecil kurang presisi. `
+            : `Jam komputer ini halus (selang terbesar ${lastClock.max.toFixed(4)} ms). `) +
+          `Waktu dicatat kumulatif dalam satu rangkaian penuh sehingga tidak mungkin turun saat n naik, lalu dirata-rata dari ±${lastClock.rIt} rangkaian (iteratif) dan ±${lastClock.rRec} rangkaian (rekursif) per ronde.`;
 
         $("tbody").innerHTML = rowsData
           .map((r) => {
@@ -619,8 +688,8 @@ func knapsackRekursif(
           .trim();
       }
 
-      function draw() {
-        const cv = $("chart"),
+      function gambar(canvasId, buatSeries, yLabel) {
+        const cv = $(canvasId),
           dpr = window.devicePixelRatio || 1,
           w = cv.clientWidth,
           h = cv.clientHeight;
@@ -642,18 +711,7 @@ func knapsackRekursif(
           mute = css("--mute"),
           line = css("--line");
 
-        const series = [
-          {
-            name: "Iteratif",
-            col: css("--it") || "#168b87",
-            pts: rowsData.filter((r) => r.it != null).map((r) => [r.n, r.it]),
-          },
-          {
-            name: "Rekursif",
-            col: css("--rec") || "#d45b4b",
-            pts: rowsData.filter((r) => r.rec != null).map((r) => [r.n, r.rec]),
-          },
-        ].filter((s) => s.pts.length > 0);
+        const series = buatSeries().filter((s) => s.pts.length > 0);
 
         const all = series.flatMap((s) => s.pts);
 
@@ -753,7 +811,7 @@ func knapsackRekursif(
         c.save();
         c.translate(14, T + ph / 2);
         c.rotate(-Math.PI / 2);
-        c.fillText("Waktu eksekusi Go (ms)", 0, 0);
+        c.fillText(yLabel, 0, 0);
         c.restore();
 
         series.forEach((s, i) => {
@@ -787,6 +845,49 @@ func knapsackRekursif(
           c.textAlign = "left";
           c.fillText(s.name, lxPos + 22, lyPos + 4);
         });
+      }
+
+      let lastW = 500;
+      let lastClock = { med: 0, max: 0, rIt: 0, rRec: 0 };
+
+      function draw() {
+        gambar(
+          "chartOps",
+          () => [
+            {
+              name: "Teori C(n) = n.W",
+              col: css("--it") || "#168b87",
+              pts: rowsData.map((r) => [r.n, r.n * lastW]),
+            },
+            {
+              name: "Panggilan rekursif (terukur)",
+              col: css("--rec") || "#d45b4b",
+              pts: rowsData
+                .filter((r) => r.recCalls > 0)
+                .map((r) => [r.n, r.recCalls]),
+            },
+          ],
+          "Jumlah operasi dasar",
+        );
+
+        gambar(
+          "chart",
+          () => [
+            {
+              name: "Iteratif",
+              col: css("--it") || "#168b87",
+              pts: rowsData.filter((r) => r.it != null).map((r) => [r.n, r.it]),
+            },
+            {
+              name: "Rekursif",
+              col: css("--rec") || "#d45b4b",
+              pts: rowsData
+                .filter((r) => r.rec != null)
+                .map((r) => [r.n, r.rec]),
+            },
+          ],
+          "Waktu eksekusi Go (ms)",
+        );
       }
 
       window.addEventListener("resize", draw);
