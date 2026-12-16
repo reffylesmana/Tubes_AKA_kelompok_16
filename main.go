@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"runtime"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -28,8 +30,8 @@ type InfoResponse struct {
 	Filename  string `json:"filename"`
 }
 
-type RunRequest struct {
-	N      int     `json:"n"`
+type ProfilRequest struct {
+	Sizes  []int   `json:"sizes"`
 	W      int     `json:"W"`
 	UseIt  bool    `json:"useIt"`
 	UseRec bool    `json:"useRec"`
@@ -37,7 +39,8 @@ type RunRequest struct {
 	Tmo    float64 `json:"tmo"`
 }
 
-type CaseResult struct {
+type BarisHasil struct {
+	N             int      `json:"n"`
 	ItMs          *float64 `json:"itMs"`
 	RecMs         *float64 `json:"recMs"`
 	RecNote       string   `json:"recNote"`
@@ -47,16 +50,9 @@ type CaseResult struct {
 	SelectedCount int      `json:"selectedCount"`
 }
 
-type RunResponse struct {
-	N             int      `json:"n"`
-	W             int      `json:"W"`
-	ItMs          *float64 `json:"itMs"`
-	RecMs         *float64 `json:"recMs"`
-	RecNote       string   `json:"recNote"`
-	RecCalls      uint64   `json:"recCalls"`
-	VIt           *int     `json:"vIt"`
-	VRec          *int     `json:"vRec"`
-	SelectedCount int      `json:"selectedCount"`
+type ProfilResponse struct {
+	W    int          `json:"W"`
+	Rows []BarisHasil `json:"rows"`
 }
 
 func maxInt(a, b int) int {
@@ -151,130 +147,176 @@ func loadDataset(filename string) error {
 	return nil
 }
 
-// 2. MENJALANKAN PENGUJIAN
-// Menggunakan satu dataset dengan urutan asli.
+// 2. PENGUKURAN WAKTU: SATU KALI JALAN, DICATAT KUMULATIF
+//
+// Algoritma dijalankan SEKALI untuk n terbesar. Karena pengisian tabel
+// dilakukan item demi item, waktu yang sudah berlalu ketika item ke-n selesai
+// adalah waktu untuk menghitung n item pertama. Waktu dicatat pada setiap
+// titik uji (misalnya 500, 1000, ..., 5000). Karena jam hanya maju, waktu
+// untuk n yang lebih besar PASTI tidak lebih kecil.
+//
+// Yang diukur adalah proses pengisian tabel (bagian yang dianalisis sebagai
+// n * W); pembuatan tabel dan backtracking tidak ikut diukur.
 
-func runSingleCase(
-	n, W int,
+type pencatat struct {
+	titik []int     // nilai n yang dicatat, terurut menaik
+	waktu []float64 // waktu kumulatif (ms) pada tiap titik
+	jml   int       // jumlah titik yang sudah tercatat
+	mulai time.Time
+}
+
+func barukanPencatat(titik []int) *pencatat {
+	return &pencatat{
+		titik: titik,
+		waktu: make([]float64, len(titik)),
+	}
+}
+
+func (p *pencatat) cek(i int) {
+	if i == 0 {
+		// Selesaikan GC yang mungkin sedang berjalan agar tidak
+		// mengganggu pengukuran, lalu mulai jam.
+		runtime.GC()
+		p.mulai = time.Now()
+	} else if p.jml < len(p.titik) && i == p.titik[p.jml] {
+		p.waktu[p.jml] = float64(
+			time.Since(p.mulai).Nanoseconds(),
+		) / 1e6
+		p.jml++
+	}
+}
+
+// bersihkanUkuran: unik, terurut menaik, dan dalam rentang dataset.
+func bersihkanUkuran(in []int) []int {
+	var hasil []int
+
+	for _, n := range in {
+		if n >= 1 && n <= len(weights) {
+			hasil = append(hasil, n)
+		}
+	}
+
+	sort.Ints(hasil)
+
+	var unik []int
+
+	for i, n := range hasil {
+		if i == 0 || n != hasil[i-1] {
+			unik = append(unik, n)
+		}
+	}
+
+	return unik
+}
+
+func jalankanProfil(
+	titik []int,
+	W int,
 	useIt, useRec bool,
 	maxRec int,
 	tmo float64,
-) *CaseResult {
+) []BarisHasil {
 
-	wSub := weights[:n]
-	vSub := values[:n]
+	rows := make([]BarisHasil, len(titik))
 
-	res := &CaseResult{}
+	timeoutDur := time.Duration(tmo * float64(time.Second))
 
-	// PENGUJIAN ITERATIF
-	if useIt {
-		t0 := time.Now()
+	// TAHAP 1: Verifikasi (tidak diukur). Setiap n dijalankan satu kali untuk
+	// mengambil nilai, jumlah item terpilih, dan jumlah panggilan rekursif.
+	// Tahap ini sekaligus menjadi pemanasan sebelum pengukuran.
+	for k, n := range titik {
+		rows[k].N = n
 
-		hasilIt, terpilih := knapsackIteratif(
-			W, wSub, vSub,
-		)
+		wSub := weights[:n]
+		vSub := values[:n]
 
-		durasi := time.Since(t0)
-
-		ms := float64(durasi.Nanoseconds()) / 1e6
-
-		// Pengulangan untuk meningkatkan akurasi pengukuran.
-		if ms < 15.0 {
-			reps := 100
-
-			tStart := time.Now()
-
-			for rep := 0; rep < reps; rep++ {
-				hasilIt, terpilih = knapsackIteratif(
-					W, wSub, vSub,
-				)
-			}
-
-			ms = float64(time.Since(tStart).Nanoseconds()) /
-				float64(reps) / 1e6
+		if useIt {
+			hasil, terpilih := knapsackIteratif(W, wSub, vSub, nil)
+			h := hasil
+			rows[k].VIt = &h
+			rows[k].SelectedCount = len(terpilih)
 		}
 
-		res.ItMs = &ms
-		res.VIt = &hasilIt
-		res.SelectedCount = len(terpilih)
+		if useRec {
+			if n > maxRec {
+				rows[k].RecNote = fmt.Sprintf("dilewati (n > %d)", maxRec)
+			} else {
+				ctx, cancel := context.WithTimeout(
+					context.Background(), timeoutDur,
+				)
+
+				var calls uint64
+
+				hasil, ok := knapsackRekursif(
+					ctx, W, wSub, vSub, n, &calls, nil,
+				)
+				cancel()
+
+				rows[k].RecCalls = calls
+
+				if !ok {
+					rows[k].RecNote = fmt.Sprintf("timeout (> %.1f s)", tmo)
+				} else {
+					h := hasil
+					rows[k].VRec = &h
+				}
+			}
+		}
 	}
 
-	// PENGUJIAN REKURSIF
-	if useRec {
-		if n > maxRec {
-			res.RecNote = fmt.Sprintf(
-				"dilewati (n > %d)", maxRec,
-			)
-		} else {
-			timeoutDur := time.Duration(
-				tmo * float64(time.Second),
-			)
+	// TAHAP 2a: Pengukuran iteratif, satu kali jalan.
+	if useIt {
+		nMax := titik[len(titik)-1]
 
-			if timeoutDur <= 0 {
-				timeoutDur = 5 * time.Second
+		p := barukanPencatat(titik)
+		knapsackIteratif(W, weights[:nMax], values[:nMax], p.cek)
+
+		for k := range titik {
+			ms := p.waktu[k]
+			rows[k].ItMs = &ms
+		}
+	}
+
+	// TAHAP 2b: Pengukuran rekursif, satu kali jalan.
+	if useRec {
+		var titikRec []int
+		var idxRec []int
+
+		for k, n := range titik {
+			if n <= maxRec && rows[k].RecNote == "" {
+				titikRec = append(titikRec, n)
+				idxRec = append(idxRec, k)
 			}
+		}
+
+		if len(titikRec) > 0 {
+			nRec := titikRec[len(titikRec)-1]
 
 			ctx, cancel := context.WithTimeout(
-				context.Background(),
-				timeoutDur,
+				context.Background(), timeoutDur,
 			)
-			defer cancel()
+
+			p := barukanPencatat(titikRec)
 
 			var calls uint64
 
-			t0 := time.Now()
-
-			hasilRek, ok := knapsackRekursif(
-				ctx,
-				W,
-				wSub,
-				vSub,
-				n,
-				&calls,
+			_, ok := knapsackRekursif(
+				ctx, W, weights[:nRec], values[:nRec], nRec, &calls, p.cek,
 			)
+			cancel()
 
-			durasi := time.Since(t0)
-			res.RecCalls = calls
-
-			if !ok {
-				res.RecNote = fmt.Sprintf(
-					"timeout (> %.1f s)", tmo,
-				)
-			} else {
-				ms := float64(durasi.Nanoseconds()) / 1e6
-
-				// Pengulangan untuk pengukuran yang sangat singkat.
-				if ms < 5.0 {
-					reps := 50
-
-					tStart := time.Now()
-					allOk := true
-
-					for rep := 0; rep < reps; rep++ {
-						var c uint64
-
-						if _, okRep := knapsackRekursif(
-							ctx, W, wSub, vSub, n, &c,
-						); !okRep {
-							allOk = false
-							break
-						}
-					}
-
-					if allOk {
-						ms = float64(
-							time.Since(tStart).Nanoseconds(),
-						) / float64(reps) / 1e6
-					}
+			for j, k := range idxRec {
+				if j < p.jml {
+					ms := p.waktu[j]
+					rows[k].RecMs = &ms
+				} else if !ok {
+					rows[k].RecNote = fmt.Sprintf("timeout (> %.1f s)", tmo)
 				}
-
-				res.RecMs = &ms
-				res.VRec = &hasilRek
 			}
 		}
 	}
 
-	return res
+	return rows
 }
 
 // 3. INFORMASI DATASET
@@ -290,29 +332,24 @@ func handleInfo(w http.ResponseWriter, r *http.Request) {
 
 // 4. API UNTUK MENJALANKAN PENGUJIAN
 
-func handleRun(w http.ResponseWriter, r *http.Request) {
+func handleProfil(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
-		http.Error(
-			w,
-			"Method not allowed",
-			http.StatusMethodNotAllowed,
-		)
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 
-	var req RunRequest
+	var req ProfilRequest
 
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 
-	if req.N > len(weights) {
-		req.N = len(weights)
-	}
+	titik := bersihkanUkuran(req.Sizes)
 
-	if req.N < 1 {
-		req.N = 1
+	if len(titik) == 0 {
+		http.Error(w, "ukuran input tidak valid", http.StatusBadRequest)
+		return
 	}
 
 	if req.W < 1 {
@@ -327,29 +364,12 @@ func handleRun(w http.ResponseWriter, r *http.Request) {
 		req.Tmo = 5
 	}
 
-	result := runSingleCase(
-		req.N,
-		req.W,
-		req.UseIt,
-		req.UseRec,
-		req.MaxRec,
-		req.Tmo,
+	rows := jalankanProfil(
+		titik, req.W, req.UseIt, req.UseRec, req.MaxRec, req.Tmo,
 	)
 
-	resp := RunResponse{
-		N:             req.N,
-		W:             req.W,
-		ItMs:          result.ItMs,
-		RecMs:         result.RecMs,
-		RecNote:       result.RecNote,
-		RecCalls:      result.RecCalls,
-		VIt:           result.VIt,
-		VRec:          result.VRec,
-		SelectedCount: result.SelectedCount,
-	}
-
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(resp)
+	json.NewEncoder(w).Encode(ProfilResponse{W: req.W, Rows: rows})
 }
 
 // 5. MAIN PROGRAM
@@ -373,7 +393,7 @@ func main() {
 
 	http.Handle("/", http.FileServer(http.Dir(".")))
 	http.HandleFunc("/api/info", handleInfo)
-	http.HandleFunc("/api/run", handleRun)
+	http.HandleFunc("/api/profil", handleProfil)
 
 	if err := http.ListenAndServe(":8080", nil); err != nil {
 		fmt.Println("Server error:", err)
