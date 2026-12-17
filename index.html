@@ -33,57 +33,10 @@
         </ul>
       </header>
       <nav>
-        <a href="#kasus">Studi kasus</a>
         <a href="#algoritma">Algoritma</a>
         <a href="#simulator">Simulator</a>
-        <a href="#analisis">Analisis</a>
         <a href="#ref">Referensi</a>
       </nav>
-
-      <section id="kasus">
-        <h2>Studi kasus</h2>
-        <h3>Latar belakang</h3>
-        <p>
-          Dalam operasional perbankan, lembaga keuangan memiliki batas plafon
-          anggaran tertentu dalam menyalurkan fasilitas kredit kepada calon
-          nasabah. Setiap pengajuan kredit memiliki nominal pinjaman yang
-          berbeda serta tingkat keuntungan dan risiko kecurangan (<i>fraud</i>)
-          yang beragam. Pemilihan nasabah secara manual berisiko menghasilkan
-          alokasi dana yang tidak optimal atau melampaui batas anggaran yang
-          tersedia.
-        </p>
-
-        <h3>Deskripsi masalah</h3>
-        <p>
-          Permasalahan ini dimodelkan sebagai <b>0/1 Knapsack Problem</b>. Bank
-          memiliki batas total anggaran kredit sebesar <code>W</code> (kapasitas
-          tas) dan daftar <code>n</code> pengajuan kredit nasabah (item). Setiap
-          pengajuan ke-<code>i</code> memiliki beban dana pinjaman
-          <code>w<sub>i</sub></code> (<i>weight</i>) dan estimasi keuntungan
-          bagi bank <code>v<sub>i</sub></code> (<i>value</i>). Keputusan untuk
-          setiap nasabah bersifat biner (0 atau 1): pengajuan disetujui secara
-          penuh (<code>1</code>) atau ditolak seluruhnya (<code>0</code>).
-          Tujuannya adalah memaksimalkan total keuntungan
-          <code>&Sigma; v<sub>i</sub>x<sub>i</sub></code> dengan kendala
-          <code>&Sigma; w<sub>i</sub>x<sub>i</sub> &le; W</code>, di mana
-          <code>x<sub>i</sub> &isin; {0, 1}</code>.
-        </p>
-
-        <h3>Dataset</h3>
-        <p>
-          Data pengujian diambil langsung dari file
-          <code>data_knapsack.csv</code> yang bersumber dari
-          <b>Credit Card Fraud Detection Dataset</b> (Kaggle). Pada tahap
-          pra-pemrosesan, kolom <code>Amount</code> (&ge; 1) dibulatkan menjadi
-          bilangan bulat sebagai beban anggaran (<code>weight</code>), sedangkan
-          <code>value</code> dihitung dari estimasi margin keuntungan bunga
-          (10%&ndash;25% berdasarkan variasi fitur perilaku <code>V1</code>)
-          untuk transaksi normal (<code>Class = 0</code>) dan bernilai
-          <code>0</code> untuk transaksi terindikasi <i>fraud</i> (<code
-            >Class = 1</code
-          >) agar otomatis dihindari oleh algoritma.
-        </p>
-      </section>
 
       <section id="algoritma">
         <h2>Algoritma yang dibandingkan</h2>
@@ -150,80 +103,57 @@ func knapsackIteratif(W int, weights, values []int) (int, []int) {
               <i>base case</i>.
             </p>
             <pre>
-func knapsackRekursif(
-	ctx context.Context,
-	W int,
-	weights, values []int,
-	n int,
-	calls *uint64,
-) (int, bool) {
-
+func knapsackRekursif(ctx context.Context, W int, weights, values []int, n int, calls *uint64, cek func(int)) (int, bool) {
 	if n <= 0 || W <= 0 {
 		*calls++
 		return 0, true
 	}
-
 	if n > len(weights) {
 		n = len(weights)
 	}
-
-	// Inisialisasi tabel memoization berukuran (n + 1) x (W + 1) dengan nilai -1.
-	memo := make([][]int, n+1)
-	for i := range memo {
-		memo[i] = make([]int, W+1)
-		for w := range memo[i] {
-			memo[i][w] = -1
-		}
+	dp := make([]int, W+1)
+	if !prosesItem(ctx, dp, weights, values, n, calls, cek) {
+		return 0, false
 	}
-
-	var solve func(i, sisaW int) (int, bool)
-	solve = func(i, sisaW int) (int, bool) {
-		*calls++
-
-		// Memeriksa timeout setiap 65536 pemanggilan.
-		if (*calls & 65535) == 0 {
-			if ctx.Err() != nil {
-				return 0, false
-			}
-		}
-
-		if i == 0 || sisaW == 0 {
-			return 0, true
-		}
-
-		// Jika submasalah (i, sisaW) sudah pernah dihitung, langsung kembalikan nilainya.
-		if memo[i][sisaW] != -1 {
-			return memo[i][sisaW], true
-		}
-
-		if weights[i-1] > sisaW {
-			res, ok := solve(i-1, sisaW)
-			if !ok {
-				return 0, false
-			}
-			memo[i][sisaW] = res
-			return res, true
-		}
-
-		// Cabang mengambil item.
-		ambilVal, ok1 := solve(i-1, sisaW-weights[i-1])
-		if !ok1 {
-			return 0, false
-		}
-
-		ambil := values[i-1] + ambilVal
-
-		// Cabang tidak mengambil item.
-		lewati, ok2 := solve(i-1, sisaW)
-		if !ok2 {
-			return 0, false
-		}
-
-		memo[i][sisaW] = maxInt(ambil, lewati)
-		return memo[i][sisaW], true
+	return dp[W], true
+}
+func prosesItem(ctx context.Context, dp, weights, values []int, i int, calls *uint64, cek func(int)) bool {
+	if !hitungPanggilan(ctx, calls) {
+		return false
 	}
-
-	return solve(n, W)
+	if i == 0 {
+		if cek != nil {
+			cek(0)
+		}
+		return true
+	}
+	if !prosesItem(ctx, dp, weights, values, i-1, calls, cek) {
+		return false
+	}
+	if !isiKapasitas(ctx, dp, weights[i-1], values[i-1], len(dp)-1, calls) {
+		return false
+	}
+	if cek != nil {
+		cek(i)
+	}
+	return true
+}
+func isiKapasitas(ctx context.Context, dp []int, berat, nilai, w int, calls *uint64) bool {
+	if !hitungPanggilan(ctx, calls) {
+		return false
+	}
+	if w == 0 {
+		return true
+	}
+	if berat <= w { // operasi dasar: perbandingan
+		dp[w] = maxInt(dp[w], nilai+dp[w-berat])
+	}
+	return isiKapasitas(ctx, dp, berat, nilai, w-1, calls)
+}
+func hitungPanggilan(ctx context.Context, calls *uint64) bool {
+	*calls++
+	return *calls&65535 != 0 || ctx.Err() == nil
+}
 }</pre
             >
             <p>
@@ -233,36 +163,6 @@ func knapsackRekursif(
             </p>
           </div>
         </div>
-
-        <h3>Skenario pengujian: Best Case, Average Case, dan Worst Case</h3>
-        <p>
-          Untuk menguji batas perilaku kedua algoritma secara adil pada
-          kapasitas anggaran <code>W</code> yang sama, dataset
-          <code>data_knapsack.csv</code> disusun ke dalam tiga skenario:
-        </p>
-        <ul>
-          <li>
-            <b>Best Case:</b> Pasangan <code>(weight, value)</code> diurutkan
-            berdasarkan beban pinjaman <b>terbesar ke terkecil</b> (<code
-              >weight &gt; W</code
-            >), sehingga pada rekursi kondisi
-            <code>weights[n-1] &gt; W</code> selalu terpenuhi dan pohon tidak
-            pernah bercabang dua (hanya <code>n + 1</code> pemanggilan).
-          </li>
-          <li>
-            <b>Average Case:</b> Data diambil sesuai <b>urutan asli</b> pada
-            <code>data_knapsack.csv</code>, sehingga sebagian pengajuan muat dan
-            sebagian lainnya melebihi sisa kapasitas <code>W</code> (pemangkasan
-            cabang parsial).
-          </li>
-          <li>
-            <b>Worst Case:</b> Pasangan <code>(weight, value)</code> diurutkan
-            berdasarkan beban pinjaman <b>terkecil ke terbesar</b> (<code
-              >&Sigma; w<sub>i</sub> &le; W</code
-            >), sehingga setiap node rekursi bercabang dua membentuk pohon biner
-            penuh sebanyak <code>2<sup>n+1</sup> - 1</code> pemanggilan.
-          </li>
-        </ul>
       </section>
 
       <section id="simulator">
@@ -372,67 +272,6 @@ func knapsackRekursif(
             tetap menjadi acuan orde pertumbuhan.
           </p>
         </div>
-      </section>
-
-      <section id="analisis">
-        <h2>Analisis perbandingan</h2>
-        <p id="auto" class="meta"></p>
-
-        <div class="card scroll" style="margin: 16px 0">
-          <table>
-            <thead>
-              <tr>
-                <th>Algoritma</th>
-                <th>Kompleksitas waktu</th>
-                <th>Kompleksitas ruang</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><b>DP Iteratif</b></td>
-                <td><code>&Theta;(n &middot; W)</code></td>
-                <td><code>O(n &middot; W)</code></td>
-              </tr>
-              <tr>
-                <td><b>Rekursi Murni</b></td>
-                <td><code>O(2<sup>n</sup>)</code></td>
-                <td><code>O(n)</code></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <h3>Kompleksitas iteratif</h3>
-        <p>
-          Algoritma Dynamic Programming iteratif selalu menjalankan dua
-          perulangan bersarang sebanyak <code>n &times; W</code> langkah.
-          Akibatnya, kompleksitas waktunya bersifat deterministik yaitu
-          <b><code>&Theta;(n &middot; W)</code></b
-          >. Ketika kapasitas anggaran <code>W</code> dibuat tetap, waktu
-          eksekusi meningkat secara <b>linear</b> terhadap jumlah nasabah
-          <code>n</code> dan tidak terpengaruh oleh urutan maupun distribusi
-          bobot pinjaman.
-        </p>
-
-        <h3>Kompleksitas rekursif</h3>
-        <p>
-          Rekursi murni menelusuri pohon keputusan dengan dua cabang di setiap
-          tingkat, sehingga waktu eksekusinya tumbuh secara eksponensial
-          <b><code>O(2<sup>n</sup>)</code></b
-          >. Pemangkasan cabang ketika sisa kapasitas tidak mencukupi hanya
-          mengurangi jumlah pemanggilan, tetapi tidak mengubah pertumbuhan
-          eksponensialnya.
-        </p>
-
-        <h3>Perbandingan dan kesimpulan</h3>
-        <p>
-          Hasil pengujian pada <code>data_knapsack.csv</code> melalui backend Go
-          menunjukkan bahwa kedua algoritma menghasilkan keuntungan maksimal
-          yang identik. Namun, untuk sistem perbankan nyata, pendekatan
-          <b>DP iteratif</b> jauh lebih andal karena memberikan jaminan performa
-          stabil <code>&Theta;(n &middot; W)</code> hingga ribuan nasabah tanpa
-          risiko ledakan waktu eksponensial.
-        </p>
       </section>
 
       <section id="ref">

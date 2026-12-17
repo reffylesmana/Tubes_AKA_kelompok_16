@@ -1,13 +1,4 @@
 package main
-
-// ALGORITMA KNAPSACK ITERATIF
-// Kompleksitas waktu: Theta(n * W)
-// Kompleksitas ruang: O(n * W)
-//
-// cek adalah pengait (hook) untuk pengukuran waktu. cek(0) dipanggil sekali
-// sebelum pengisian tabel, dan cek(i) dipanggil setelah baris ke-i selesai.
-// Pemanggilannya O(1) per item, sehingga orde Theta(n * W) tidak berubah.
-// Isi nil bila tidak diperlukan.
 func knapsackIteratif(W int, weights, values []int, cek func(int)) (int, []int) {
 	n := len(weights)
 
@@ -40,8 +31,6 @@ func knapsackIteratif(W int, weights, values []int, cek func(int)) (int, []int) 
 			cek(i)
 		}
 	}
-
-	// Backtracking untuk mencari item terpilih.
 	var terpilih []int
 	sisaW := W
 

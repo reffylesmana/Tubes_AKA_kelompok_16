@@ -1,16 +1,6 @@
 package main
 
 import "context"
-
-// ALGORITMA KNAPSACK REKURSIF (DP 1 DIMENSI)
-// Waktu: Theta(n * W)
-// Ruang: O(W) untuk tabel dp, O(n + W) untuk stack rekursi
-// Asumsi: semua berat tidak negatif.
-//
-// cek adalah pengait untuk pengukuran waktu: cek(0) dipanggil saat rekursi
-// mencapai dasar, dan cek(i) dipanggil setelah item ke-i selesai diproses.
-// Pemanggilannya O(1) per item, sehingga Theta(n * W) tidak berubah.
-// Isi nil bila tidak diperlukan.
 func knapsackRekursif(ctx context.Context, W int, weights, values []int, n int, calls *uint64, cek func(int)) (int, bool) {
 	if n <= 0 || W <= 0 {
 		*calls++
@@ -25,9 +15,6 @@ func knapsackRekursif(ctx context.Context, W int, weights, values []int, n int, 
 	}
 	return dp[W], true
 }
-
-// prosesItem: setelah selesai, dp[w] = nilai terbaik dari item 1..i
-// dengan kapasitas w.
 func prosesItem(ctx context.Context, dp, weights, values []int, i int, calls *uint64, cek func(int)) bool {
 	if !hitungPanggilan(ctx, calls) {
 		return false
@@ -49,9 +36,6 @@ func prosesItem(ctx context.Context, dp, weights, values []int, i int, calls *ui
 	}
 	return true
 }
-
-// isiKapasitas memperbarui dp[w], dp[w-1], ..., dp[1] untuk satu item.
-// Urutan menurun menjamin setiap item diambil paling banyak satu kali.
 func isiKapasitas(ctx context.Context, dp []int, berat, nilai, w int, calls *uint64) bool {
 	if !hitungPanggilan(ctx, calls) {
 		return false
@@ -64,9 +48,6 @@ func isiKapasitas(ctx context.Context, dp []int, berat, nilai, w int, calls *uin
 	}
 	return isiKapasitas(ctx, dp, berat, nilai, w-1, calls)
 }
-
-// hitungPanggilan menghitung pemanggilan dan memeriksa timeout
-// setiap 65536 pemanggilan. Tidak memengaruhi kompleksitas.
 func hitungPanggilan(ctx context.Context, calls *uint64) bool {
 	*calls++
 	return *calls&65535 != 0 || ctx.Err() == nil
