@@ -1,9 +1,12 @@
 package main
+
+// ALGORITMA KNAPSACK ITERATIF (DP 2 Dimensi + Backtracking tanpa Reverse)
+// Kompleksitas waktu : Theta(n * W)
+// Kompleksitas ruang : O(n * W)
 func knapsackIteratif(W int, weights, values []int, cek func(int)) (int, []int) {
 	n := len(weights)
 
 	dp := make([][]int, n+1)
-
 	for i := range dp {
 		dp[i] = make([]int, W+1)
 	}
@@ -31,6 +34,8 @@ func knapsackIteratif(W int, weights, values []int, cek func(int)) (int, []int) 
 			cek(i)
 		}
 	}
+
+	// Backtracking untuk mencari nasabah terpilih (tanpa reverse, urutan n -> 1).
 	var terpilih []int
 	sisaW := W
 
@@ -39,11 +44,6 @@ func knapsackIteratif(W int, weights, values []int, cek func(int)) (int, []int) 
 			terpilih = append(terpilih, i)
 			sisaW -= weights[i-1]
 		}
-	}
-
-	// Membalik urutan agar indeks nasabah terpilih terurut menaik (1..n).
-	for l, r := 0, len(terpilih)-1; l < r; l, r = l+1, r-1 {
-		terpilih[l], terpilih[r] = terpilih[r], terpilih[l]
 	}
 
 	return dp[n][W], terpilih

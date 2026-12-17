@@ -20,7 +20,7 @@
       <header>
         <h1>
           Alokasi Dana Kredit dengan 0/1 Knapsack: Dynamic Programming
-          (Iteratif) vs Rekursif Top-Down
+          (Iteratif) vs Rekursif (1D DP)
         </h1>
         <p class="meta">
           Tugas Besar Analisis Kompleksitas Algoritma &mdash; Semester Ganjil
@@ -43,21 +43,25 @@
         <div class="grid2">
           <div class="card">
             <span class="tag t-it">Iteratif</span>
-            <h3>Dynamic Programming (Bottom-Up Tabulation)</h3>
+            <h3>Dynamic Programming (2D Tabulation)</h3>
             <p>
               Membangun solusi optimal secara bertahap dari sub-masalah terkecil
               (anggaran <code>0</code> hingga <code>W</code> dan nasabah
               ke-<code>1</code> hingga ke-<code>n</code>) menggunakan matriks 2D
               <code>dp[n+1][W+1]</code> di bahasa Go tanpa pemanggilan rekursif,
-              sehingga setiap sub-masalah hanya dihitung satu kali.
+              disertai <i>backtracking</i> untuk melacak nasabah terpilih.
             </p>
             <pre>
-func knapsackIteratif(W int, weights, values []int) (int, []int) {
+func knapsackIteratif(W int, weights, values []int, cek func(int)) (int, []int) {
 	n := len(weights)
 
 	dp := make([][]int, n+1)
 	for i := range dp {
 		dp[i] = make([]int, W+1)
+	}
+
+	if cek != nil {
+		cek(0)
 	}
 
 	for i := 1; i &lt;= n; i++ {
@@ -70,6 +74,10 @@ func knapsackIteratif(W int, weights, values []int) (int, []int) {
 			} else {
 				dp[i][w] = dp[i-1][w]
 			}
+		}
+
+		if cek != nil {
+			cek(i)
 		}
 	}
 
@@ -88,78 +96,59 @@ func knapsackIteratif(W int, weights, values []int) (int, []int) {
             <p>
               <b>Kompleksitas waktu:</b>
               <code>&Theta;(n &middot; W)</code><br />
-              <b>Kompleksitas ruang:</b> <code>O(n &middot; W)</code>
             </p>
           </div>
           <div class="card">
             <span class="tag t-rec">Rekursif</span>
-            <h3>Rekursi Murni (Brute-Force Tree)</h3>
+            <h3>Dynamic Programming Rekursif (1D)</h3>
             <p>
-              Menelusuri seluruh cabang pohon keputusan secara
-              <i>top-down</i> di bahasa Go. Untuk setiap nasabah
-              ke-<code>n</code>, fungsi bercabang menjadi dua pilihan:
-              menyetujui pengajuan (jika <code>weights[n-1] &le; W</code>) atau
-              melewatkannya, lalu mengambil nilai maksimum hingga mencapai
-              <i>base case</i>.
+              Menyelesaikan 0/1 Knapsack secara rekursif menggunakan
+              <i>slice</i> 1 dimensi <code>dp[W+1]</code>. Fungsi
+              <code>prosesItem</code> menelusuri nasabah <code>1..n</code>, lalu
+              <code>isiKapasitas</code> memperbarui kapasitas dari
+              <code>W</code> turun ke <code>1</code> secara rekursif agar tiap
+              nasabah hanya dipilih maksimal satu kali.
             </p>
             <pre>
-func knapsackRekursif(ctx context.Context, W int, weights, values []int, n int, calls *uint64, cek func(int)) (int, bool) {
-	if n <= 0 || W <= 0 {
-		*calls++
-		return 0, true
+func knapsackRekursif(W int, weights, values []int, n int, cek func(int)) int {
+	if n &lt;= 0 || W &lt;= 0 {
+		return 0
 	}
-	if n > len(weights) {
+	if n &gt; len(weights) {
 		n = len(weights)
 	}
 	dp := make([]int, W+1)
-	if !prosesItem(ctx, dp, weights, values, n, calls, cek) {
-		return 0, false
-	}
-	return dp[W], true
+	prosesItem(dp, weights, values, n, cek)
+	return dp[W]
 }
-func prosesItem(ctx context.Context, dp, weights, values []int, i int, calls *uint64, cek func(int)) bool {
-	if !hitungPanggilan(ctx, calls) {
-		return false
-	}
+
+func prosesItem(dp, weights, values []int, i int, cek func(int)) {
 	if i == 0 {
 		if cek != nil {
 			cek(0)
 		}
-		return true
+		return
 	}
-	if !prosesItem(ctx, dp, weights, values, i-1, calls, cek) {
-		return false
-	}
-	if !isiKapasitas(ctx, dp, weights[i-1], values[i-1], len(dp)-1, calls) {
-		return false
-	}
+	prosesItem(dp, weights, values, i-1, cek)
+	isiKapasitas(dp, weights[i-1], values[i-1], len(dp)-1)
 	if cek != nil {
 		cek(i)
 	}
-	return true
 }
-func isiKapasitas(ctx context.Context, dp []int, berat, nilai, w int, calls *uint64) bool {
-	if !hitungPanggilan(ctx, calls) {
-		return false
-	}
+
+func isiKapasitas(dp []int, berat, nilai, w int) {
 	if w == 0 {
-		return true
+		return
 	}
-	if berat <= w { // operasi dasar: perbandingan
+	if berat &lt;= w {
 		dp[w] = maxInt(dp[w], nilai+dp[w-berat])
 	}
-	return isiKapasitas(ctx, dp, berat, nilai, w-1, calls)
-}
-func hitungPanggilan(ctx context.Context, calls *uint64) bool {
-	*calls++
-	return *calls&65535 != 0 || ctx.Err() == nil
-}
+	isiKapasitas(dp, berat, nilai, w-1)
 }</pre
             >
             <p>
-              <b>Kompleksitas waktu:</b> <code>O(2<sup>n</sup>)</code><br />
-              <b>Kompleksitas ruang:</b> <code>O(n)</code> (kedalaman
-              <i>call stack</i>)
+              <b>Kompleksitas waktu:</b>
+              <code>&Theta;(n &middot; W)</code><br />
             </p>
           </div>
         </div>
@@ -205,10 +194,6 @@ func hitungPanggilan(ctx context.Context, calls *uint64) bool {
                 max="5000"
               />
             </div>
-            <div>
-              <label for="tmo">Batas waktu rekursif (detik)</label>
-              <input type="number" id="tmo" value="5" min="1" max="60" />
-            </div>
           </div>
           <p style="margin: 14px 0 0">
             <button id="run">Jalankan di Go</button><span id="status"></span>
@@ -223,7 +208,6 @@ func hitungPanggilan(ctx context.Context, calls *uint64) bool {
                 <th>n</th>
                 <th>Iteratif (ms)</th>
                 <th>Rekursif (ms)</th>
-                <th>Panggilan Rekursif</th>
                 <th>Rasio (Rek / Iter)</th>
                 <th>Keuntungan maks.</th>
                 <th>Nasabah terpilih</th>
@@ -232,7 +216,7 @@ func hitungPanggilan(ctx context.Context, calls *uint64) bool {
             </thead>
             <tbody id="tbody">
               <tr>
-                <td colspan="8" class="na">
+                <td colspan="7" class="na">
                   Belum ada data. Tekan "Jalankan di Go".
                 </td>
               </tr>
@@ -242,23 +226,7 @@ func hitungPanggilan(ctx context.Context, calls *uint64) bool {
 
         <p id="catatanJam" class="meta"></p>
 
-        <h3>Grafik jumlah operasi dasar (acuan utama)</h3>
-        <div class="card">
-          <canvas
-            id="chartOps"
-            role="img"
-            aria-label="Grafik jumlah operasi dasar terhadap n"
-          ></canvas>
-          <p class="meta" style="margin: 10px 0 0">
-            Garis teori: C(n) = n &middot; W, hasil analisis AKA (sama untuk
-            iteratif dan rekursif). Titik terukur: jumlah pemanggilan fungsi
-            pada algoritma rekursif, dihitung langsung oleh program tanpa
-            memakai jam. Kedua garis berimpit, sehingga analisis terbukti sesuai
-            dengan program.
-          </p>
-        </div>
-
-        <h3>Grafik running time (pelengkap)</h3>
+        <h3>Grafik running time</h3>
         <div class="card">
           <canvas
             id="chart"
@@ -267,9 +235,8 @@ func hitungPanggilan(ctx context.Context, calls *uint64) bool {
           ></canvas>
           <p class="meta" style="margin: 10px 0 0">
             Waktu dicatat kumulatif dalam satu rangkaian penuh (sehingga tidak
-            mungkin turun saat n naik), lalu dirata-rata dari ratusan rangkaian
-            dalam 3 ronde dan diambil yang tercepat. Grafik operasi di atas
-            tetap menjadi acuan orde pertumbuhan.
+            mungkin turun saat n naik), lalu dirata-rata dari beberapa rangkaian
+            dalam 3 ronde dan diambil yang tercepat.
           </p>
         </div>
       </section>
@@ -311,7 +278,7 @@ func hitungPanggilan(ctx context.Context, calls *uint64) bool {
       async function initInfo() {
         if (window.location.protocol === "file:") {
           $("dsInfo").textContent =
-            'Peringatan: Anda membuka file HTML secara langsung. Jalankan "go run main.go" di terminal lalu buka http://localhost:8080 di browser.';
+            'Peringatan: Anda membuka file HTML secara langsung. Jalankan "go run ." di terminal lalu buka http://localhost:8080 di browser.';
           return;
         }
         try {
@@ -330,19 +297,14 @@ func hitungPanggilan(ctx context.Context, calls *uint64) bool {
           }
         } catch (err) {
           $("dsInfo").textContent =
-            'Peringatan: Tidak terhubung ke server Go. Pastikan menjalankan "go run main.go" dan membuka http://localhost:8080.';
+            'Peringatan: Tidak terhubung ke server Go. Pastikan menjalankan "go run ." dan membuka http://localhost:8080.';
         }
       }
 
       const fmt = (x) =>
         x >= 100 ? x.toFixed(1) : x >= 1 ? x.toFixed(3) : x.toFixed(4);
 
-      const fmtInt = (x) =>
-        typeof x === "number" ? x.toLocaleString("id-ID") : "-";
-
       $("run").onclick = async () => {
-        // Titik uji berjarak sama: n maksimum dibagi rata menjadi "titik" bagian.
-        // Contoh: n maks 5000 dan 10 titik -> 500, 1000, 1500, ..., 5000.
         const nMax = Math.min(
           maxDatasetRows,
           Math.max(1, parseInt($("nMax").value, 10) || 5000),
@@ -357,8 +319,7 @@ func hitungPanggilan(ctx context.Context, calls *uint64) bool {
         ];
 
         const W = Math.max(1, parseInt($("W").value, 10) || 500);
-        const maxRec = parseInt($("maxRec").value, 10) || 32;
-        const tmo = parseFloat($("tmo").value) || 5;
+        const maxRec = parseInt($("maxRec").value, 10) || 5000;
         const useIt = $("useIt").checked;
         const useRec = $("useRec").checked;
 
@@ -371,12 +332,8 @@ func hitungPanggilan(ctx context.Context, calls *uint64) bool {
         $("run").disabled = true;
         rowsData = [];
 
-        // Pengukuran diulang RONDE kali (urutan n diacak di server pada tiap
-        // ronde). Untuk tiap n diambil waktu TERCEPAT dari semua ronde,
-        // karena gangguan sistem hanya bisa memperlambat. Pointwise-min dari
-        // beberapa kurva yang naik juga merupakan kurva yang naik.
         const RONDE = 3;
-        const data = new Map(); // n -> { it: [...], rec: [...] }
+        const data = new Map();
         const minArr = (arr) => {
           const v = arr.filter((x) => x != null);
           return v.length ? Math.min(...v) : null;
@@ -397,18 +354,17 @@ func hitungPanggilan(ctx context.Context, calls *uint64) bool {
         try {
           for (let ronde = 1; ronde <= RONDE; ronde++) {
             $("status").textContent =
-              `Ronde ${ronde}/${RONDE}: menghitung di Go... (tiap ronde ±10 detik, mohon tunggu)`;
+              `Ronde ${ronde}/${RONDE}: menghitung di Go... (mohon tunggu)`;
             const response = await fetch("/api/profil", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ sizes, W, useIt, useRec, maxRec, tmo }),
+              body: JSON.stringify({ sizes, W, useIt, useRec, maxRec }),
             });
             if (!response.ok)
               throw new Error(
                 "Gagal memproses di server Go (HTTP " + response.status + ")",
               );
             d = await response.json();
-            lastW = d.W;
             lastClock = {
               med: d.clockMedMs || 0,
               max: d.clockMaxMs || 0,
@@ -427,7 +383,6 @@ func hitungPanggilan(ctx context.Context, calls *uint64) bool {
               it: minArr(data.get(r.n).it),
               rec: minArr(data.get(r.n).rec),
               recNote: r.recNote || "",
-              recCalls: r.recCalls || 0,
               vIt: r.vIt,
               vRec: r.vRec,
               sel: r.selectedCount,
@@ -439,7 +394,7 @@ func hitungPanggilan(ctx context.Context, calls *uint64) bool {
           $("status").textContent =
             "Error: " +
             err.message +
-            ' — Pastikan "go run main.go" aktif dan buka via http://localhost:8080';
+            ' — Pastikan "go run ." aktif dan buka via http://localhost:8080';
           $("run").disabled = false;
           return;
         }
@@ -455,7 +410,7 @@ func hitungPanggilan(ctx context.Context, calls *uint64) bool {
       function renderTable() {
         if (!rowsData.length) {
           $("tbody").innerHTML =
-            '<tr><td colspan="8" class="na">Belum ada data. Tekan "Jalankan di Go".</td></tr>';
+            '<tr><td colspan="7" class="na">Belum ada data. Tekan "Jalankan di Go".</td></tr>';
           return;
         }
 
@@ -479,16 +434,11 @@ func hitungPanggilan(ctx context.Context, calls *uint64) bool {
                 ? (r.rec / r.it).toFixed(2) + "x"
                 : "-";
             const selInfo = r.vIt != null ? `${r.sel} nasabah` : "-";
-            const callsInfo =
-              r.recCalls > 0
-                ? fmtInt(r.recCalls) + (r.rec == null ? "+" : "")
-                : "-";
 
             return `<tr>
       <td>${r.n}</td>
       ${r.it != null ? `<td>${fmt(r.it)}</td>` : '<td class="na">-</td>'}
       ${r.rec != null ? `<td>${fmt(r.rec)}</td>` : `<td class="na">${r.recNote || "-"}</td>`}
-      <td>${callsInfo}</td>
       <td>${rasio}</td>
       <td>${val != null ? val : "-"}</td>
       <td>${selInfo}</td>
@@ -499,18 +449,14 @@ func hitungPanggilan(ctx context.Context, calls *uint64) bool {
       }
 
       function summary() {
+        if (!$("auto")) return;
         const lastRec = [...rowsData].reverse().find((r) => r.rec != null);
-        const firstTimeout = rowsData.find((r) =>
-          r.recNote.startsWith("timeout"),
-        );
         const lastIt = [...rowsData].reverse().find((r) => r.it != null);
         const parts = [];
         if (lastRec)
           parts.push(
             `rekursif selesai hingga n = ${lastRec.n} (${fmt(lastRec.rec)} ms)`,
           );
-        if (firstTimeout)
-          parts.push(`rekursif timeout mulai n = ${firstTimeout.n}`);
         if (lastIt)
           parts.push(
             `iteratif selesai hingga n = ${lastIt.n} (${fmt(lastIt.it)} ms)`,
@@ -528,8 +474,9 @@ func hitungPanggilan(ctx context.Context, calls *uint64) bool {
       }
 
       function gambar(canvasId, buatSeries, yLabel) {
-        const cv = $(canvasId),
-          dpr = window.devicePixelRatio || 1,
+        const cv = $(canvasId);
+        if (!cv) return;
+        const dpr = window.devicePixelRatio || 1,
           w = cv.clientWidth,
           h = cv.clientHeight;
         cv.width = w * dpr;
@@ -538,7 +485,7 @@ func hitungPanggilan(ctx context.Context, calls *uint64) bool {
         c.scale(dpr, dpr);
         c.clearRect(0, 0, w, h);
 
-        const lx = false, // skala linear, sesuai grafik orde pertumbuhan di AKA
+        const lx = false,
           ly = false;
         const L = 70,
           R = 20,
@@ -551,7 +498,6 @@ func hitungPanggilan(ctx context.Context, calls *uint64) bool {
           line = css("--line");
 
         const series = buatSeries().filter((s) => s.pts.length > 0);
-
         const all = series.flatMap((s) => s.pts);
 
         c.font = "12px system-ui,sans-serif";
@@ -569,17 +515,8 @@ func hitungPanggilan(ctx context.Context, calls *uint64) bool {
           xmin = Math.min(...xs),
           xmax = Math.max(...xs);
         const ys = all.map((p) => Math.max(p[1], 0.0001));
-        let ymin = Math.min(...ys),
-          ymax = Math.max(...ys);
-
-        if (ly) {
-          ymin = Math.pow(10, Math.floor(Math.log10(ymin)));
-          ymax = Math.pow(10, Math.ceil(Math.log10(ymax)));
-          if (ymax === ymin) ymax = ymin * 10;
-        } else {
-          ymin = 0;
-          ymax *= 1.08;
-        }
+        let ymin = 0,
+          ymax = Math.max(...ys) * 1.08;
 
         const fx = (x) => {
           const a = lx ? Math.log10(xmin) : xmin,
@@ -601,14 +538,10 @@ func hitungPanggilan(ctx context.Context, calls *uint64) bool {
         c.setLineDash([]);
         c.textAlign = "right";
         const ticks = [];
-        if (ly) {
-          for (let v = ymin; v <= ymax * 1.001; v *= 10) ticks.push(v);
-        } else {
-          for (let i = 0; i <= 5; i++) ticks.push(((ymax / 1.08) * i) / 5);
-        }
+        for (let i = 0; i <= 5; i++) ticks.push(((ymax / 1.08) * i) / 5);
 
         ticks.forEach((v) => {
-          if (!ly && v === 0) return;
+          if (v === 0) return;
           const y = fy(v);
           c.beginPath();
           c.moveTo(L, y);
@@ -686,29 +619,9 @@ func hitungPanggilan(ctx context.Context, calls *uint64) bool {
         });
       }
 
-      let lastW = 500;
       let lastClock = { med: 0, max: 0, rIt: 0, rRec: 0 };
 
       function draw() {
-        gambar(
-          "chartOps",
-          () => [
-            {
-              name: "Teori C(n) = n.W",
-              col: css("--it") || "#168b87",
-              pts: rowsData.map((r) => [r.n, r.n * lastW]),
-            },
-            {
-              name: "Panggilan rekursif (terukur)",
-              col: css("--rec") || "#d45b4b",
-              pts: rowsData
-                .filter((r) => r.recCalls > 0)
-                .map((r) => [r.n, r.recCalls]),
-            },
-          ],
-          "Jumlah operasi dasar",
-        );
-
         gambar(
           "chart",
           () => [

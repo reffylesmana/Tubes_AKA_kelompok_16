@@ -2,7 +2,6 @@ package main
 
 import (
 	"bufio"
-	"context"
 	"encoding/csv"
 	"encoding/json"
 	"fmt"
@@ -155,25 +154,6 @@ func loadDataset(filename string) error {
 }
 
 // 2. PENGUKURAN WAKTU
-//
-// Dua masalah pada komputer biasa:
-//  1. Jam sistem (terutama Windows) hanya memperbarui pembacaan tiap beberapa
-//     milidetik (tick), dan selangnya berubah-ubah.
-//  2. Kecepatan CPU berubah-ubah selama pengujian (turbo, suhu, program lain),
-//     bisa sampai 2 kali lipat. Jika tiap n diukur terpisah, n yang kebetulan
-//     diukur saat CPU lambat akan tampak lebih lambat dari n yang lebih besar.
-//
-// Solusi: algoritma dijalankan SATU RANGKAIAN penuh untuk n terbesar, dan jam
-// dibaca pada tiap titik n (waktu kumulatif sejak awal pengisian tabel).
-// Dalam satu rangkaian, waktu untuk n yang lebih besar PASTI tidak lebih kecil,
-// berapa pun kecepatan CPU saat itu. Rangkaian ini diulang banyak kali dan
-// waktu tiap titik dirata-rata. Rata-rata dari barisan yang tidak pernah turun
-// juga tidak pernah turun. Pengulangan banyak menghilangkan galat pembulatan
-// jam, karena awal tiap rangkaian diberi jeda acak (kerja CPU kosong, bukan
-// jam) sehingga posisinya terhadap tick acak dan galat saling meniadakan.
-//
-// Yang diukur adalah proses pengisian tabel (bagian yang dianalisis sebagai
-// n * W); pembuatan tabel dan backtracking tidak ikut diukur.
 
 type jamFn func() time.Duration
 
@@ -183,8 +163,6 @@ func jamNyata() time.Duration {
 	return time.Since(awalJam)
 }
 
-// ukurResolusiJam mengamati seberapa kasar jam: berputar sampai pembacaan
-// berubah, lalu mencatat selisih antar-perubahan.
 func ukurResolusiJam(jam jamFn) (medianMs, maksMs float64) {
 	var selisih []float64
 
@@ -210,16 +188,15 @@ func ukurResolusiJam(jam jamFn) (medianMs, maksMs float64) {
 }
 
 type pencatat struct {
-	titik []int     // nilai n yang dicatat, terurut menaik
-	waktu []float64 // waktu kumulatif (ms) pada tiap titik
-	jml   int       // jumlah titik yang sudah tercatat
+	titik []int
+	waktu []float64
+	jml   int
 	mulai time.Duration
 	jam   jamFn
 }
 
 func (p *pencatat) cek(i int) {
 	if i == 0 {
-		// Selesaikan GC yang mungkin sedang berjalan, lalu mulai jam.
 		runtime.GC()
 		p.mulai = p.jam()
 	} else if p.jml < len(p.titik) && i == p.titik[p.jml] {
@@ -230,7 +207,6 @@ func (p *pencatat) cek(i int) {
 
 var sinkKosong int
 
-// putarKosong adalah kerja CPU tanpa membaca jam, dipakai sebagai jeda acak.
 func putarKosong(n int) {
 	x := 0
 
@@ -241,7 +217,6 @@ func putarKosong(n int) {
 	sinkKosong += x
 }
 
-// kalibrasiPutar mengembalikan jumlah iterasi putarKosong per nanodetik.
 func kalibrasiPutar(jam jamFn, tick time.Duration) float64 {
 	n := 1000
 
@@ -258,9 +233,6 @@ func kalibrasiPutar(jam jamFn, tick time.Duration) float64 {
 	}
 }
 
-// ukurKumulatif menjalankan satuRangkaian berulang kali selama anggaran
-// waktu, lalu mengembalikan rata-rata waktu kumulatif (ms) pada tiap titik
-// dan jumlah rangkaian yang dijalankan.
 func ukurKumulatif(
 	satuRangkaian func(cek func(int)),
 	titik []int,
@@ -276,7 +248,6 @@ func ukurKumulatif(
 	mulaiTotal := jam()
 
 	for rangkaian < 5 || jam()-mulaiTotal < anggaran {
-		// Jeda acak 0..1 tick lewat kerja CPU (bukan jam).
 		putarKosong(int(acak.Float64() * float64(tick.Nanoseconds()) * kecepatan))
 
 		p := &pencatat{
@@ -301,9 +272,6 @@ func ukurKumulatif(
 	return jumlah, rangkaian
 }
 
-// cariTurun mengembalikan indeks titik yang waktunya lebih kecil daripada
-// waktu titik sebelumnya yang lebih kecil ukurannya (seharusnya mustahil,
-// karena pekerjaan n * W selalu bertambah).
 func cariTurun(waktu []float64, sah []bool) []int {
 	var bad []int
 
@@ -326,7 +294,6 @@ func cariTurun(waktu []float64, sah []bool) []int {
 	return bad
 }
 
-// bersihkanUkuran: unik, terurut menaik, dan dalam rentang dataset.
 func bersihkanUkuran(in []int) []int {
 	var hasil []int
 
@@ -354,17 +321,13 @@ func jalankanProfil(
 	W int,
 	useIt, useRec bool,
 	maxRec int,
-	tmo float64,
 	jam jamFn,
 	tick, anggaran time.Duration,
 ) ([]BarisHasil, string, int, int) {
 
 	rows := make([]BarisHasil, len(titik))
 
-	timeoutDur := time.Duration(tmo * float64(time.Second))
-
-	// TAHAP 1: Verifikasi (tidak diukur). Setiap n dijalankan satu kali untuk
-	// mengambil nilai, jumlah item terpilih, dan jumlah panggilan rekursif.
+	// TAHAP 1: Verifikasi (tidak diukur).
 	for k, n := range titik {
 		rows[k].N = n
 
@@ -382,30 +345,14 @@ func jalankanProfil(
 			if n > maxRec {
 				rows[k].RecNote = fmt.Sprintf("dilewati (n > %d)", maxRec)
 			} else {
-				ctx, cancel := context.WithTimeout(
-					context.Background(), timeoutDur,
-				)
-
-				var calls uint64
-
-				hasil, ok := knapsackRekursif(
-					ctx, W, wSub, vSub, n, &calls, nil,
-				)
-				cancel()
-
-				rows[k].RecCalls = calls
-
-				if !ok {
-					rows[k].RecNote = fmt.Sprintf("timeout (> %.1f s)", tmo)
-				} else {
-					h := hasil
-					rows[k].VRec = &h
-				}
+				hasil := knapsackRekursif(W, wSub, vSub, n, nil)
+				h := hasil
+				rows[k].VRec = &h
 			}
 		}
 	}
 
-	// TAHAP 2: Pengukuran waktu (lihat penjelasan di atas).
+	// TAHAP 2: Pengukuran waktu.
 	acak := rand.New(rand.NewSource(time.Now().UnixNano()))
 	kecepatan := kalibrasiPutar(jam, tick)
 
@@ -447,11 +394,8 @@ func jalankanProfil(
 			nRec := titikRec[len(titikRec)-1]
 
 			waktu, jml := ukurKumulatif(func(cek func(int)) {
-				var c uint64
-
 				knapsackRekursif(
-					context.Background(), W,
-					weights[:nRec], values[:nRec], nRec, &c, cek,
+					W, weights[:nRec], values[:nRec], nRec, cek,
 				)
 			}, titikRec, jam, tick, anggaran, kecepatan, acak)
 
@@ -466,7 +410,6 @@ func jalankanProfil(
 		}
 	}
 
-	// Pemeriksaan akhir (secara konstruksi tidak akan terpicu).
 	peringatan := ""
 
 	if len(cariTurun(itMs, itSah)) > 0 || len(cariTurun(recMs, recSah)) > 0 {
@@ -517,16 +460,10 @@ func handleProfil(w http.ResponseWriter, r *http.Request) {
 		req.MaxRec = len(weights)
 	}
 
-	if req.Tmo <= 0 {
-		req.Tmo = 5
-	}
-
 	med, maks := ukurResolusiJam(jamNyata)
 
 	tick := time.Duration(maks * 1e6)
 
-	// Jam halus: 0,3 detik per algoritma sudah cukup. Jam kasar: 3 detik agar
-	// jumlah pengulangan cukup banyak untuk meratakan galat pembulatan jam.
 	anggaran := 3 * time.Second
 
 	if tick < 200*time.Microsecond {
@@ -534,7 +471,7 @@ func handleProfil(w http.ResponseWriter, r *http.Request) {
 	}
 
 	rows, peringatan, rIt, rRec := jalankanProfil(
-		titik, req.W, req.UseIt, req.UseRec, req.MaxRec, req.Tmo,
+		titik, req.W, req.UseIt, req.UseRec, req.MaxRec,
 		jamNyata, tick, anggaran,
 	)
 
