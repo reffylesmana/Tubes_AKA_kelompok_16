@@ -127,7 +127,13 @@ func prosesItem(dp, weights, values []int, i int, cek func(int)) {
 		if cek != nil {
 			cek(0)
 		}
-		return
+		return true
+	}
+	if !prosesItem(ctx, dp, weights, values, i-1, cek) {
+		return false
+	}
+	if !isiKapasitas(ctx, dp, weights[i-1], values[i-1], len(dp)-1) {
+		return false
 	}
 	prosesItem(dp, weights, values, i-1, cek)
 	isiKapasitas(dp, weights[i-1], values[i-1], len(dp)-1)

@@ -45,6 +45,5 @@ func knapsackIteratif(W int, weights, values []int, cek func(int)) (int, []int) 
 			sisaW -= weights[i-1]
 		}
 	}
-
 	return dp[n][W], terpilih
 }

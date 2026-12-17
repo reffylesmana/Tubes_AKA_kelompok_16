@@ -44,7 +44,6 @@ type BarisHasil struct {
 	ItMs          *float64 `json:"itMs"`
 	RecMs         *float64 `json:"recMs"`
 	RecNote       string   `json:"recNote"`
-	RecCalls      uint64   `json:"recCalls"`
 	VIt           *int     `json:"vIt"`
 	VRec          *int     `json:"vRec"`
 	SelectedCount int      `json:"selectedCount"`
