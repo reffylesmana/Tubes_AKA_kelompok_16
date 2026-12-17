@@ -103,22 +103,22 @@ func knapsackIteratif(W int, weights, values []int) (int, []int) {
               <i>base case</i>.
             </p>
             <pre>
-func knapsackRekursif(ctx context.Context, W int, weights, values []int, n int, calls *uint64, cek func(int)) (int, bool) {
-	if n <= 0 || W <= 0 {
-		*calls++
+func knapsackRekursif(ctx context.Context, W int, weights, values []int, n int, cek func(int)) (int, bool) {
+	if n &lt;= 0 || W &lt;= 0 {
 		return 0, true
 	}
-	if n > len(weights) {
+	if n &gt; len(weights) {
 		n = len(weights)
 	}
 	dp := make([]int, W+1)
-	if !prosesItem(ctx, dp, weights, values, n, calls, cek) {
+	if !prosesItem(ctx, dp, weights, values, n, cek) {
 		return 0, false
 	}
 	return dp[W], true
 }
-func prosesItem(ctx context.Context, dp, weights, values []int, i int, calls *uint64, cek func(int)) bool {
-	if !hitungPanggilan(ctx, calls) {
+
+func prosesItem(ctx context.Context, dp, weights, values []int, i int, cek func(int)) bool {
+	if ctx.Err() != nil {
 		return false
 	}
 	if i == 0 {
@@ -127,10 +127,10 @@ func prosesItem(ctx context.Context, dp, weights, values []int, i int, calls *ui
 		}
 		return true
 	}
-	if !prosesItem(ctx, dp, weights, values, i-1, calls, cek) {
+	if !prosesItem(ctx, dp, weights, values, i-1, cek) {
 		return false
 	}
-	if !isiKapasitas(ctx, dp, weights[i-1], values[i-1], len(dp)-1, calls) {
+	if !isiKapasitas(ctx, dp, weights[i-1], values[i-1], len(dp)-1) {
 		return false
 	}
 	if cek != nil {
@@ -138,22 +138,18 @@ func prosesItem(ctx context.Context, dp, weights, values []int, i int, calls *ui
 	}
 	return true
 }
-func isiKapasitas(ctx context.Context, dp []int, berat, nilai, w int, calls *uint64) bool {
-	if !hitungPanggilan(ctx, calls) {
-		return false
-	}
+
+func isiKapasitas(ctx context.Context, dp []int, berat, nilai, w int) bool {
 	if w == 0 {
 		return true
 	}
-	if berat <= w { // operasi dasar: perbandingan
+	if w&amp;4095 == 0 &amp;&amp; ctx.Err() != nil {
+		return false
+	}
+	if berat &lt;= w { // operasi dasar: perbandingan
 		dp[w] = maxInt(dp[w], nilai+dp[w-berat])
 	}
-	return isiKapasitas(ctx, dp, berat, nilai, w-1, calls)
-}
-func hitungPanggilan(ctx context.Context, calls *uint64) bool {
-	*calls++
-	return *calls&65535 != 0 || ctx.Err() == nil
-}
+	return isiKapasitas(ctx, dp, berat, nilai, w-1)
 }</pre
             >
             <p>
@@ -223,7 +219,6 @@ func hitungPanggilan(ctx context.Context, calls *uint64) bool {
                 <th>n</th>
                 <th>Iteratif (ms)</th>
                 <th>Rekursif (ms)</th>
-                <th>Panggilan Rekursif</th>
                 <th>Rasio (Rek / Iter)</th>
                 <th>Keuntungan maks.</th>
                 <th>Nasabah terpilih</th>
@@ -232,7 +227,7 @@ func hitungPanggilan(ctx context.Context, calls *uint64) bool {
             </thead>
             <tbody id="tbody">
               <tr>
-                <td colspan="8" class="na">
+                <td colspan="7" class="na">
                   Belum ada data. Tekan "Jalankan di Go".
                 </td>
               </tr>
@@ -242,23 +237,7 @@ func hitungPanggilan(ctx context.Context, calls *uint64) bool {
 
         <p id="catatanJam" class="meta"></p>
 
-        <h3>Grafik jumlah operasi dasar (acuan utama)</h3>
-        <div class="card">
-          <canvas
-            id="chartOps"
-            role="img"
-            aria-label="Grafik jumlah operasi dasar terhadap n"
-          ></canvas>
-          <p class="meta" style="margin: 10px 0 0">
-            Garis teori: C(n) = n &middot; W, hasil analisis AKA (sama untuk
-            iteratif dan rekursif). Titik terukur: jumlah pemanggilan fungsi
-            pada algoritma rekursif, dihitung langsung oleh program tanpa
-            memakai jam. Kedua garis berimpit, sehingga analisis terbukti sesuai
-            dengan program.
-          </p>
-        </div>
-
-        <h3>Grafik running time (pelengkap)</h3>
+        <h3>Grafik running time</h3>
         <div class="card">
           <canvas
             id="chart"
@@ -268,8 +247,7 @@ func hitungPanggilan(ctx context.Context, calls *uint64) bool {
           <p class="meta" style="margin: 10px 0 0">
             Waktu dicatat kumulatif dalam satu rangkaian penuh (sehingga tidak
             mungkin turun saat n naik), lalu dirata-rata dari ratusan rangkaian
-            dalam 3 ronde dan diambil yang tercepat. Grafik operasi di atas
-            tetap menjadi acuan orde pertumbuhan.
+            dalam 3 ronde dan diambil yang tercepat.
           </p>
         </div>
       </section>
@@ -336,9 +314,6 @@ func hitungPanggilan(ctx context.Context, calls *uint64) bool {
 
       const fmt = (x) =>
         x >= 100 ? x.toFixed(1) : x >= 1 ? x.toFixed(3) : x.toFixed(4);
-
-      const fmtInt = (x) =>
-        typeof x === "number" ? x.toLocaleString("id-ID") : "-";
 
       $("run").onclick = async () => {
         // Titik uji berjarak sama: n maksimum dibagi rata menjadi "titik" bagian.
@@ -408,7 +383,6 @@ func hitungPanggilan(ctx context.Context, calls *uint64) bool {
                 "Gagal memproses di server Go (HTTP " + response.status + ")",
               );
             d = await response.json();
-            lastW = d.W;
             lastClock = {
               med: d.clockMedMs || 0,
               max: d.clockMaxMs || 0,
@@ -427,7 +401,6 @@ func hitungPanggilan(ctx context.Context, calls *uint64) bool {
               it: minArr(data.get(r.n).it),
               rec: minArr(data.get(r.n).rec),
               recNote: r.recNote || "",
-              recCalls: r.recCalls || 0,
               vIt: r.vIt,
               vRec: r.vRec,
               sel: r.selectedCount,
@@ -455,7 +428,7 @@ func hitungPanggilan(ctx context.Context, calls *uint64) bool {
       function renderTable() {
         if (!rowsData.length) {
           $("tbody").innerHTML =
-            '<tr><td colspan="8" class="na">Belum ada data. Tekan "Jalankan di Go".</td></tr>';
+            '<tr><td colspan="7" class="na">Belum ada data. Tekan "Jalankan di Go".</td></tr>';
           return;
         }
 
@@ -479,16 +452,11 @@ func hitungPanggilan(ctx context.Context, calls *uint64) bool {
                 ? (r.rec / r.it).toFixed(2) + "x"
                 : "-";
             const selInfo = r.vIt != null ? `${r.sel} nasabah` : "-";
-            const callsInfo =
-              r.recCalls > 0
-                ? fmtInt(r.recCalls) + (r.rec == null ? "+" : "")
-                : "-";
 
             return `<tr>
       <td>${r.n}</td>
       ${r.it != null ? `<td>${fmt(r.it)}</td>` : '<td class="na">-</td>'}
       ${r.rec != null ? `<td>${fmt(r.rec)}</td>` : `<td class="na">${r.recNote || "-"}</td>`}
-      <td>${callsInfo}</td>
       <td>${rasio}</td>
       <td>${val != null ? val : "-"}</td>
       <td>${selInfo}</td>
@@ -686,29 +654,9 @@ func hitungPanggilan(ctx context.Context, calls *uint64) bool {
         });
       }
 
-      let lastW = 500;
       let lastClock = { med: 0, max: 0, rIt: 0, rRec: 0 };
 
       function draw() {
-        gambar(
-          "chartOps",
-          () => [
-            {
-              name: "Teori C(n) = n.W",
-              col: css("--it") || "#168b87",
-              pts: rowsData.map((r) => [r.n, r.n * lastW]),
-            },
-            {
-              name: "Panggilan rekursif (terukur)",
-              col: css("--rec") || "#d45b4b",
-              pts: rowsData
-                .filter((r) => r.recCalls > 0)
-                .map((r) => [r.n, r.recCalls]),
-            },
-          ],
-          "Jumlah operasi dasar",
-        );
-
         gambar(
           "chart",
           () => [

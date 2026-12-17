@@ -1,22 +1,23 @@
 package main
 
 import "context"
-func knapsackRekursif(ctx context.Context, W int, weights, values []int, n int, calls *uint64, cek func(int)) (int, bool) {
+
+func knapsackRekursif(ctx context.Context, W int, weights, values []int, n int, cek func(int)) (int, bool) {
 	if n <= 0 || W <= 0 {
-		*calls++
 		return 0, true
 	}
 	if n > len(weights) {
 		n = len(weights)
 	}
 	dp := make([]int, W+1)
-	if !prosesItem(ctx, dp, weights, values, n, calls, cek) {
+	if !prosesItem(ctx, dp, weights, values, n, cek) {
 		return 0, false
 	}
 	return dp[W], true
 }
-func prosesItem(ctx context.Context, dp, weights, values []int, i int, calls *uint64, cek func(int)) bool {
-	if !hitungPanggilan(ctx, calls) {
+
+func prosesItem(ctx context.Context, dp, weights, values []int, i int, cek func(int)) bool {
+	if ctx.Err() != nil {
 		return false
 	}
 	if i == 0 {
@@ -25,10 +26,10 @@ func prosesItem(ctx context.Context, dp, weights, values []int, i int, calls *ui
 		}
 		return true
 	}
-	if !prosesItem(ctx, dp, weights, values, i-1, calls, cek) {
+	if !prosesItem(ctx, dp, weights, values, i-1, cek) {
 		return false
 	}
-	if !isiKapasitas(ctx, dp, weights[i-1], values[i-1], len(dp)-1, calls) {
+	if !isiKapasitas(ctx, dp, weights[i-1], values[i-1], len(dp)-1) {
 		return false
 	}
 	if cek != nil {
@@ -36,19 +37,16 @@ func prosesItem(ctx context.Context, dp, weights, values []int, i int, calls *ui
 	}
 	return true
 }
-func isiKapasitas(ctx context.Context, dp []int, berat, nilai, w int, calls *uint64) bool {
-	if !hitungPanggilan(ctx, calls) {
-		return false
-	}
+
+func isiKapasitas(ctx context.Context, dp []int, berat, nilai, w int) bool {
 	if w == 0 {
 		return true
+	}
+	if w&4095 == 0 && ctx.Err() != nil {
+		return false
 	}
 	if berat <= w { // operasi dasar: perbandingan
 		dp[w] = maxInt(dp[w], nilai+dp[w-berat])
 	}
-	return isiKapasitas(ctx, dp, berat, nilai, w-1, calls)
-}
-func hitungPanggilan(ctx context.Context, calls *uint64) bool {
-	*calls++
-	return *calls&65535 != 0 || ctx.Err() == nil
+	return isiKapasitas(ctx, dp, berat, nilai, w-1)
 }

@@ -45,7 +45,6 @@ type BarisHasil struct {
 	ItMs          *float64 `json:"itMs"`
 	RecMs         *float64 `json:"recMs"`
 	RecNote       string   `json:"recNote"`
-	RecCalls      uint64   `json:"recCalls"`
 	VIt           *int     `json:"vIt"`
 	VRec          *int     `json:"vRec"`
 	SelectedCount int      `json:"selectedCount"`
@@ -364,7 +363,7 @@ func jalankanProfil(
 	timeoutDur := time.Duration(tmo * float64(time.Second))
 
 	// TAHAP 1: Verifikasi (tidak diukur). Setiap n dijalankan satu kali untuk
-	// mengambil nilai, jumlah item terpilih, dan jumlah panggilan rekursif.
+	// mengambil nilai dan jumlah item terpilih.
 	for k, n := range titik {
 		rows[k].N = n
 
@@ -386,14 +385,10 @@ func jalankanProfil(
 					context.Background(), timeoutDur,
 				)
 
-				var calls uint64
-
 				hasil, ok := knapsackRekursif(
-					ctx, W, wSub, vSub, n, &calls, nil,
+					ctx, W, wSub, vSub, n, nil,
 				)
 				cancel()
-
-				rows[k].RecCalls = calls
 
 				if !ok {
 					rows[k].RecNote = fmt.Sprintf("timeout (> %.1f s)", tmo)
@@ -447,11 +442,9 @@ func jalankanProfil(
 			nRec := titikRec[len(titikRec)-1]
 
 			waktu, jml := ukurKumulatif(func(cek func(int)) {
-				var c uint64
-
 				knapsackRekursif(
 					context.Background(), W,
-					weights[:nRec], values[:nRec], nRec, &c, cek,
+					weights[:nRec], values[:nRec], nRec, cek,
 				)
 			}, titikRec, jam, tick, anggaran, kecepatan, acak)
 
