@@ -67,6 +67,17 @@ func maxInt(a, b int) int {
 	return b
 }
 
+func siapkanMemo(n, W int) [][]int {
+	memo := make([][]int, n+1)
+	for i := range memo {
+		memo[i] = make([]int, W+1)
+		for j := range memo[i] {
+			memo[i][j] = -1
+		}
+	}
+	return memo
+}
+
 // 1. MEMBACA DATASET CSV SESUAI URUTAN ASLI
 func loadDataset(filename string) error {
 	file, err := os.Open(filename)
@@ -140,7 +151,6 @@ func loadDataset(filename string) error {
 		})
 	}
 
-	// Menyimpan data sesuai urutan asli CSV.
 	weights = make([]int, len(items))
 	values = make([]int, len(items))
 
@@ -344,7 +354,8 @@ func jalankanProfil(
 			if n > maxRec {
 				rows[k].RecNote = fmt.Sprintf("dilewati (n > %d)", maxRec)
 			} else {
-				hasil := knapsackRekursif(W, wSub, vSub, n, nil)
+				memo := siapkanMemo(n, W)
+				hasil := knapsackRekursif(W, wSub, vSub, n, memo)
 				h := hasil
 				rows[k].VRec = &h
 			}
@@ -393,9 +404,12 @@ func jalankanProfil(
 			nRec := titikRec[len(titikRec)-1]
 
 			waktu, jml := ukurKumulatif(func(cek func(int)) {
-				knapsackRekursif(
-					W, weights[:nRec], values[:nRec], nRec, cek,
-				)
+				memo := siapkanMemo(nRec, W)
+				cek(0)
+				for i := 1; i <= nRec; i++ {
+					knapsackRekursif(W, weights[:i], values[:i], i, memo)
+					cek(i)
+				}
 			}, titikRec, jam, tick, anggaran, kecepatan, acak)
 
 			rangkaianRec = jml

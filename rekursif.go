@@ -1,7 +1,7 @@
 package main
 
-func knapsackRekursif(W int, weights, values []int, n int, cek func(int)) int {
-	if n <= 0 || W <= 0 {
+func knapsackRekursif(W int, weights, values []int, n int, memo [][]int) int {
+	if n == 0 || W == 0 {
 		return 0
 	}
 	if n > len(weights) {
@@ -10,35 +10,17 @@ func knapsackRekursif(W int, weights, values []int, n int, cek func(int)) int {
 	if n > len(values) {
 		n = len(values)
 	}
-
-	dp := make([]int, W+1)
-
-	var isiItem func(i int)
-	isiItem = func(i int) {
-		if i > n {
-			return
-		}
-		wt := weights[i-1]
-		val := values[i-1]
-
-		var isiKapasitas func(w int)
-		isiKapasitas = func(w int) {
-			if w < wt {
-				return
-			}
-			if ambil := dp[w-wt] + val; ambil > dp[w] {
-				dp[w] = ambil
-			}
-			isiKapasitas(w - 1)
-		}
-
-		isiKapasitas(W)
-		if cek != nil {
-			cek(i)
-		}
-		isiItem(i + 1)
+	if memo[n][W] != -1 {
+		return memo[n][W]
 	}
 
-	isiItem(1)
-	return dp[W]
+	if weights[n-1] > W {
+		memo[n][W] = knapsackRekursif(W, weights, values, n-1, memo)
+	} else {
+		ambil := values[n-1] + knapsackRekursif(W-weights[n-1], weights, values, n-1, memo)
+		tidakAmbil := knapsackRekursif(W, weights, values, n-1, memo)
+		memo[n][W] = maxInt(ambil, tidakAmbil)
+	}
+
+	return memo[n][W]
 }
