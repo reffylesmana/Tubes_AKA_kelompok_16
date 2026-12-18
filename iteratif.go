@@ -1,7 +1,5 @@
 package main
 
-// ALGORITMA KNAPSACK ITERATIF (DP 2 Dimensi + Backtracking)
-// Kompleksitas waktu : O(n * W)
 func knapsackIteratif(W int, weights, values []int, cek func(int)) (int, []int) {
 	n := len(weights)
 
@@ -34,7 +32,6 @@ func knapsackIteratif(W int, weights, values []int, cek func(int)) (int, []int) 
 		}
 	}
 
-	// Backtracking untuk mencari nasabah terpilih (tanpa reverse, urutan n -> 1).
 	var terpilih []int
 	sisaW := W
 
