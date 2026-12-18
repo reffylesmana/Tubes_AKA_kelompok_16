@@ -1,8 +1,7 @@
 package main
 
-// ALGORITMA KNAPSACK ITERATIF (DP 2 Dimensi + Backtracking tanpa Reverse)
-// Kompleksitas waktu : Theta(n * W)
-// Kompleksitas ruang : O(n * W)
+// ALGORITMA KNAPSACK ITERATIF (DP 2 Dimensi + Backtracking)
+// Kompleksitas waktu : O(n * W)
 func knapsackIteratif(W int, weights, values []int, cek func(int)) (int, []int) {
 	n := len(weights)
 
