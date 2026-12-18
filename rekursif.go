@@ -7,49 +7,38 @@ func knapsackRekursif(W int, weights, values []int, n int, cek func(int)) int {
 	if n > len(weights) {
 		n = len(weights)
 	}
-
-	dp := make([][]int, n+1)
-	for i := range dp {
-		dp[i] = make([]int, W+1)
+	if n > len(values) {
+		n = len(values)
 	}
 
-	// isiKolom: rekursi dimensi w (pengganti loop dalam "for w := 1; w <= W; w++")
-	var isiKolom func(i, w int)
-	isiKolom = func(i, w int) {
-		if w == 0 {
-			return // basis: dp[i][0] = 0 (default dari make)
-		}
-		isiKolom(i, w-1) // isi kolom w-1 dulu
+	dp := make([]int, W+1)
 
-		if weights[i-1] > w { // ifelse: berat item > sisa kapasitas
-			dp[i][w] = dp[i-1][w]
-		} else {
-			ambil := values[i-1] + dp[i-1][w-weights[i-1]]
-			tidakAmbil := dp[i-1][w]
-			if ambil > tidakAmbil { // operasi dasar: perbandingan (ganti maxInt)
-				dp[i][w] = ambil
-			} else {
-				dp[i][w] = tidakAmbil
-			}
-		}
-	}
-
-	// isiBaris: rekursi dimensi i (pengganti loop luar "for i := 1; i <= n; i++")
-	var isiBaris func(i int)
-	isiBaris = func(i int) {
-		if i == 0 { // basis: dp[0][w] = 0
-			if cek != nil {
-				cek(0)
-			}
+	var isiItem func(i int)
+	isiItem = func(i int) {
+		if i > n {
 			return
 		}
-		isiBaris(i - 1) // isi baris i-1 dulu
-		isiKolom(i, W)  // baru isi kolom w = 1..W untuk baris ke-i
+		wt := weights[i-1]
+		val := values[i-1]
+
+		var isiKapasitas func(w int)
+		isiKapasitas = func(w int) {
+			if w < wt {
+				return
+			}
+			if ambil := dp[w-wt] + val; ambil > dp[w] {
+				dp[w] = ambil
+			}
+			isiKapasitas(w - 1)
+		}
+
+		isiKapasitas(W)
 		if cek != nil {
 			cek(i)
 		}
+		isiItem(i + 1)
 	}
 
-	isiBaris(n)
-	return dp[n][W]
+	isiItem(1)
+	return dp[W]
 }

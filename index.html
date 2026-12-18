@@ -1,57 +1,113 @@
 <!doctype html>
-<html lang="id">
+<html lang="id" class="scroll-smooth">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>
       TUBES - Alokasi Dana Kredit: 0/1 Knapsack Iteratif vs Rekursif
     </title>
-    <link rel="stylesheet" href="style.css" />
-    <style>
-      .helper-note {
-        margin-top: 6px;
-        font-size: 0.8rem;
-        color: var(--mute);
-      }
-    </style>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="./output.css" />
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   </head>
-  <body>
-    <div class="wrap">
-      <header>
-        <h1>
+  <body class="bg-paper text-ink font-sans text-[15px] leading-[1.7] antialiased">
+    <div class="mx-auto w-full max-w-[1080px] px-5">
+      <header class="border-b border-line pt-9 pb-7 sm:pt-[52px] sm:pb-8">
+        <h1
+          class="mb-3.5 max-w-[850px] font-serif text-[1.9rem] font-bold leading-[1.2] tracking-[-0.5px] sm:text-[2.2rem] md:text-[2.8rem] md:tracking-[-0.8px] animate-[fade-up_0.6s_ease_both]"
+        >
           Alokasi Dana Kredit dengan 0/1 Knapsack: Dynamic Programming
           (Iteratif) vs Rekursif (1D DP)
         </h1>
-        <p class="meta">
+        <p class="text-[0.94rem] text-mute animate-[fade-up_0.6s_ease_both] [animation-delay:120ms]">
           Tugas Besar Analisis Kompleksitas Algoritma &mdash; Semester Ganjil
           2026/2027
         </p>
-        <ul class="members">
-          <li>MUHAMMAD AL FAREL<span>103012500119</span></li>
-          <li>MUHAMMAD REFFY LESMANA<span>103012500062</span></li>
-          <li>JEFRI MUHAMMAD RASYAD<span>103012500254</span></li>
+        <ul
+          class="mt-6 grid list-none grid-cols-[repeat(auto-fit,minmax(210px,1fr))] gap-3 p-0"
+        >
+          <li
+            class="rounded-lg border border-line border-l-[3px] border-l-gold bg-surface p-3.5 text-[0.86rem] font-bold tracking-[0.15px] shadow-sm transition-shadow duration-300 hover:shadow-md animate-[fade-up_0.6s_ease_both] [animation-delay:220ms]"
+          >
+            MUHAMMAD AL FAREL<span
+              class="mt-1 block text-[0.82rem] font-normal text-mute [font-variant-numeric:tabular-nums]"
+              >103012500119</span
+            >
+          </li>
+          <li
+            class="rounded-lg border border-line border-l-[3px] border-l-gold bg-surface p-3.5 text-[0.86rem] font-bold tracking-[0.15px] shadow-sm transition-shadow duration-300 hover:shadow-md animate-[fade-up_0.6s_ease_both] [animation-delay:300ms]"
+          >
+            MUHAMMAD REFFY LESMANA<span
+              class="mt-1 block text-[0.82rem] font-normal text-mute [font-variant-numeric:tabular-nums]"
+              >103012500062</span
+            >
+          </li>
+          <li
+            class="rounded-lg border border-line border-l-[3px] border-l-gold bg-surface p-3.5 text-[0.86rem] font-bold tracking-[0.15px] shadow-sm transition-shadow duration-300 hover:shadow-md animate-[fade-up_0.6s_ease_both] [animation-delay:380ms]"
+          >
+            JEFRI MUHAMMAD RASYAD<span
+              class="mt-1 block text-[0.82rem] font-normal text-mute [font-variant-numeric:tabular-nums]"
+              >103012500254</span
+            >
+          </li>
         </ul>
       </header>
-      <nav>
-        <a href="#algoritma">Algoritma</a>
-        <a href="#simulator">Simulator</a>
-        <a href="#ref">Referensi</a>
+
+      <nav class="flex flex-wrap items-center gap-2 border-b border-line py-4 animate-[fade-in_0.7s_ease_both] [animation-delay:260ms]">
+        <a
+          href="#algoritma"
+          class="relative rounded-md px-3 py-1.5 text-sm font-semibold text-mute transition-colors hover:bg-surface hover:text-it focus-visible:outline focus-visible:outline-2 focus-visible:outline-it focus-visible:outline-offset-2 after:absolute after:left-3 after:right-3 after:-bottom-0.5 after:h-[2px] after:origin-left after:scale-x-0 after:bg-it after:transition-transform after:duration-300 hover:after:scale-x-100"
+          >Algoritma</a
+        >
+        <a
+          href="#simulator"
+          class="relative rounded-md px-3 py-1.5 text-sm font-semibold text-mute transition-colors hover:bg-surface hover:text-it focus-visible:outline focus-visible:outline-2 focus-visible:outline-it focus-visible:outline-offset-2 after:absolute after:left-3 after:right-3 after:-bottom-0.5 after:h-[2px] after:origin-left after:scale-x-0 after:bg-it after:transition-transform after:duration-300 hover:after:scale-x-100"
+          >Simulator</a
+        >
+        <a
+          href="#ref"
+          class="relative rounded-md px-3 py-1.5 text-sm font-semibold text-mute transition-colors hover:bg-surface hover:text-it focus-visible:outline focus-visible:outline-2 focus-visible:outline-it focus-visible:outline-offset-2 after:absolute after:left-3 after:right-3 after:-bottom-0.5 after:h-[2px] after:origin-left after:scale-x-0 after:bg-it after:transition-transform after:duration-300 hover:after:scale-x-100"
+          >Referensi</a
+        >
       </nav>
 
-      <section id="algoritma">
-        <h2>Algoritma yang dibandingkan</h2>
-        <div class="grid2">
-          <div class="card">
-            <span class="tag t-it">Iteratif</span>
-            <h3>Dynamic Programming (2D Tabulation)</h3>
-            <p>
+      <section id="algoritma" class="reveal border-b border-line py-8 sm:py-9">
+        <h2
+          class="relative mb-5 pb-3 font-serif text-[1.4rem] leading-[1.3] tracking-[-0.3px] sm:text-[1.65rem]"
+        >
+          Algoritma yang dibandingkan
+          <span
+            class="absolute bottom-0 left-0 h-[3px] w-[42px] origin-left scale-x-0 rounded-full bg-gold transition-transform duration-700 ease-out [.is-visible_&]:scale-x-100"
+          ></span>
+        </h2>
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div
+            class="rounded-xl border border-line border-l-[3px] border-l-it bg-surface p-4 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md hover:[border-color:color-mix(in_srgb,var(--line),var(--it)_25%)] sm:p-5"
+          >
+            <span
+              class="inline-flex items-center rounded-md bg-it px-2.5 py-1 text-[0.78rem] font-bold tracking-wide text-white transition-transform duration-200 hover:scale-105"
+              >Iteratif</span
+            >
+            <h3 class="mb-2 mt-4 font-serif text-[1.05rem] font-bold leading-snug">
+              Dynamic Programming (2D Tabulation)
+            </h3>
+            <p class="my-2.5 max-w-[62ch] leading-7 text-ink">
               Membangun solusi optimal secara bertahap dari sub-masalah terkecil
-              (anggaran <code>0</code> hingga <code>W</code> dan nasabah
-              ke-<code>1</code> hingga ke-<code>n</code>) menggunakan matriks 2D
-              <code>dp[n+1][W+1]</code> di bahasa Go tanpa pemanggilan rekursif,
+              (anggaran <code class="rounded border border-line bg-surfacesoft px-1.5 py-0.5 font-mono text-[0.88em] text-it">0</code> hingga <code class="rounded border border-line bg-surfacesoft px-1.5 py-0.5 font-mono text-[0.88em] text-it">W</code> dan nasabah
+              ke-<code class="rounded border border-line bg-surfacesoft px-1.5 py-0.5 font-mono text-[0.88em] text-it">1</code> hingga ke-<code class="rounded border border-line bg-surfacesoft px-1.5 py-0.5 font-mono text-[0.88em] text-it">n</code>) menggunakan matriks 2D
+              <code class="rounded border border-line bg-surfacesoft px-1.5 py-0.5 font-mono text-[0.88em] text-it">dp[n+1][W+1]</code> di bahasa Go tanpa pemanggilan rekursif,
               disertai <i>backtracking</i> untuk melacak nasabah terpilih.
             </p>
-            <pre>
+            <pre
+              class="my-3.5 overflow-x-auto rounded-lg border border-line bg-surfacesoft p-4 font-mono text-[0.8rem] leading-[1.75] text-ink [tab-size:4] sm:text-[0.83rem]"
+            >
 func knapsackIteratif(W int, weights, values []int, cek func(int)) (int, []int) {
 	n := len(weights)
 
@@ -93,23 +149,32 @@ func knapsackIteratif(W int, weights, values []int, cek func(int)) (int, []int) 
 	return dp[n][W], terpilih
 }</pre
             >
-            <p>
-              <b>Kompleksitas waktu:</b>
-              <code>O(n * w)</code><br />
+            <p class="mt-3 flex flex-wrap items-baseline gap-2 text-sm">
+              <span class="font-semibold text-ink">Kompleksitas waktu:</span>
+              <code class="rounded border border-line bg-surfacesoft px-1.5 py-0.5 font-mono text-[0.88em] text-it">O(n * w)</code>
             </p>
           </div>
-          <div class="card">
-            <span class="tag t-rec">Rekursif</span>
-            <h3>Dynamic Programming Rekursif (1D)</h3>
-            <p>
+          <div
+            class="rounded-xl border border-line border-l-[3px] border-l-rec bg-surface p-4 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md hover:[border-color:color-mix(in_srgb,var(--line),var(--rec)_25%)] sm:p-5"
+          >
+            <span
+              class="inline-flex items-center rounded-md bg-rec px-2.5 py-1 text-[0.78rem] font-bold tracking-wide text-white transition-transform duration-200 hover:scale-105"
+              >Rekursif</span
+            >
+            <h3 class="mb-2 mt-4 font-serif text-[1.05rem] font-bold leading-snug">
+              Dynamic Programming Rekursif (1D)
+            </h3>
+            <p class="my-2.5 max-w-[62ch] leading-7 text-ink">
               Menyelesaikan 0/1 Knapsack secara rekursif menggunakan
-              <i>slice</i> 1 dimensi <code>dp[W+1]</code>. Fungsi
-              <code>prosesItem</code> menelusuri nasabah <code>1..n</code>, lalu
-              <code>isiKapasitas</code> memperbarui kapasitas dari
-              <code>W</code> turun ke <code>1</code> secara rekursif agar tiap
+              <i>slice</i> 1 dimensi <code class="rounded border border-line bg-surfacesoft px-1.5 py-0.5 font-mono text-[0.88em] text-it">dp[W+1]</code>. Fungsi
+              <code class="rounded border border-line bg-surfacesoft px-1.5 py-0.5 font-mono text-[0.88em] text-it">prosesItem</code> menelusuri nasabah <code class="rounded border border-line bg-surfacesoft px-1.5 py-0.5 font-mono text-[0.88em] text-it">1..n</code>, lalu
+              <code class="rounded border border-line bg-surfacesoft px-1.5 py-0.5 font-mono text-[0.88em] text-it">isiKapasitas</code> memperbarui kapasitas dari
+              <code class="rounded border border-line bg-surfacesoft px-1.5 py-0.5 font-mono text-[0.88em] text-it">W</code> turun ke <code class="rounded border border-line bg-surfacesoft px-1.5 py-0.5 font-mono text-[0.88em] text-it">1</code> secara rekursif agar tiap
               nasabah hanya dipilih maksimal satu kali.
             </p>
-            <pre>
+            <pre
+              class="my-3.5 overflow-x-auto rounded-lg border border-line bg-surfacesoft p-4 font-mono text-[0.8rem] leading-[1.75] text-ink [tab-size:4] sm:text-[0.83rem]"
+            >
 func knapsackRekursif(W int, weights, values []int, n int, cek func(int)) int {
 	if n &lt;= 0 || W &lt;= 0 {
 		return 0
@@ -152,94 +217,183 @@ func isiKapasitas(dp []int, berat, nilai, w int) {
 	isiKapasitas(dp, berat, nilai, w-1)
 }</pre
             >
-            <p>
-              <b>Kompleksitas waktu:</b>
-              <code>O(n * W)</code><br />
+            <p class="mt-3 flex flex-wrap items-baseline gap-2 text-sm">
+              <span class="font-semibold text-ink">Kompleksitas waktu:</span>
+              <code class="rounded border border-line bg-surfacesoft px-1.5 py-0.5 font-mono text-[0.88em] text-it">O(n * W)</code>
             </p>
           </div>
         </div>
       </section>
 
-      <section id="simulator">
-        <h2>Simulator running time (Backend Go: <code>main.go</code>)</h2>
-        <p id="dsInfo" class="meta" style="margin-bottom: 12px">
+      <section id="simulator" class="reveal border-b border-line py-8 sm:py-9">
+        <h2
+          class="relative mb-5 pb-3 font-serif text-[1.4rem] leading-[1.3] tracking-[-0.3px] sm:text-[1.65rem]"
+        >
+          Simulator running time (Backend Go: <code class="rounded border border-line bg-surfacesoft px-1.5 py-0.5 font-mono text-[0.88em] text-it">main.go</code>)
+          <span
+            class="absolute bottom-0 left-0 h-[3px] w-[42px] origin-left scale-x-0 rounded-full bg-gold transition-transform duration-700 ease-out [.is-visible_&]:scale-x-100"
+          ></span>
+        </h2>
+        <p id="dsInfo" class="mb-3 text-[0.94rem] text-mute">
           Menghubungkan ke server Go...
         </p>
-        <div class="card">
-          <div class="ctrl">
+        <div class="rounded-xl border border-line bg-surface p-4 shadow-sm sm:p-5">
+          <div
+            class="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] items-end gap-5"
+          >
             <div>
-              <label>Algoritma</label>
-              <div class="chk">
+              <label class="mb-1.5 block text-[0.86rem] font-semibold text-mute"
+                >Algoritma</label
+              >
+              <div class="flex flex-wrap items-center gap-4">
                 <label
-                  ><input type="checkbox" id="useIt" checked /> Iteratif</label
+                  class="inline-flex items-center gap-1.5 text-[0.92rem] font-medium text-ink"
+                  ><input
+                    type="checkbox"
+                    id="useIt"
+                    checked
+                    class="h-4 w-4 cursor-pointer accent-it focus-visible:outline focus-visible:outline-2 focus-visible:outline-it focus-visible:outline-offset-2"
+                  />
+                  Iteratif</label
                 >
                 <label
-                  ><input type="checkbox" id="useRec" checked /> Rekursif</label
+                  class="inline-flex items-center gap-1.5 text-[0.92rem] font-medium text-ink"
+                  ><input
+                    type="checkbox"
+                    id="useRec"
+                    checked
+                    class="h-4 w-4 cursor-pointer accent-it focus-visible:outline focus-visible:outline-2 focus-visible:outline-it focus-visible:outline-offset-2"
+                  />
+                  Rekursif</label
                 >
               </div>
             </div>
             <div>
-              <label for="nMax">Ukuran input maksimum (n)</label>
-              <input type="number" id="nMax" value="5000" min="1" max="5000" />
+              <label for="nMax" class="mb-1.5 block text-[0.86rem] font-semibold text-mute"
+                >Ukuran input maksimum (n)</label
+              >
+              <input
+                type="number"
+                id="nMax"
+                value="5000"
+                min="1"
+                max="5000"
+                class="min-h-[43px] w-full rounded-lg border border-line bg-surfacesoft px-3 py-2 text-[0.9rem] text-ink outline-none transition hover:border-mute focus:border-it focus:[box-shadow:0_0_0_3px_var(--it-soft)]"
+              />
             </div>
             <div>
-              <label for="titik">Jumlah titik uji (jarak sama rata)</label>
-              <input type="number" id="titik" value="10" min="2" max="50" />
+              <label for="titik" class="mb-1.5 block text-[0.86rem] font-semibold text-mute"
+                >Jumlah titik uji (jarak sama rata)</label
+              >
+              <input
+                type="number"
+                id="titik"
+                value="10"
+                min="2"
+                max="5000"
+                class="min-h-[43px] w-full rounded-lg border border-line bg-surfacesoft px-3 py-2 text-[0.9rem] text-ink outline-none transition hover:border-mute focus:border-it focus:[box-shadow:0_0_0_3px_var(--it-soft)]"
+              />
             </div>
             <div>
-              <label for="W">Anggaran bank W</label>
-              <input type="number" id="W" value="500" min="1" max="100000" />
+              <label for="W" class="mb-1.5 block text-[0.86rem] font-semibold text-mute"
+                >Anggaran bank W</label
+              >
+              <input
+                type="number"
+                id="W"
+                value="500"
+                min="1"
+                max="100000"
+                class="min-h-[43px] w-full rounded-lg border border-line bg-surfacesoft px-3 py-2 text-[0.9rem] text-ink outline-none transition hover:border-mute focus:border-it focus:[box-shadow:0_0_0_3px_var(--it-soft)]"
+              />
             </div>
             <div>
-              <label for="maxRec">Maks n untuk rekursif</label>
+              <label for="maxRec" class="mb-1.5 block text-[0.86rem] font-semibold text-mute"
+                >Maks n untuk rekursif</label
+              >
               <input
                 type="number"
                 id="maxRec"
                 value="5000"
                 min="1"
                 max="5000"
+                class="min-h-[43px] w-full rounded-lg border border-line bg-surfacesoft px-3 py-2 text-[0.9rem] text-ink outline-none transition hover:border-mute focus:border-it focus:[box-shadow:0_0_0_3px_var(--it-soft)]"
               />
             </div>
           </div>
-          <p style="margin: 14px 0 0">
-            <button id="run">Jalankan di Go</button><span id="status"></span>
+          <p class="mt-3.5">
+            <button
+              id="run"
+              class="relative min-h-[43px] rounded-lg bg-accent px-5 text-[0.92rem] font-bold text-paper shadow-sm transition-all duration-200 hover:-translate-y-px hover:bg-accenthover hover:shadow-md active:translate-y-0 disabled:cursor-wait disabled:pr-9 disabled:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-it focus-visible:outline-offset-2"
+            >
+              Jalankan di Go</button
+            ><span id="status" class="ml-3 inline-block text-[0.87rem] text-mute"></span>
           </p>
         </div>
 
-        <h3>Tabel hasil pengujian</h3>
-        <div class="card scroll">
-          <table>
+        <h3 class="mb-2 mt-7 font-serif text-[1.08rem] font-bold">Tabel hasil pengujian</h3>
+        <div
+          class="overflow-x-auto rounded-xl border border-line bg-surface px-4 pb-3 pt-1 shadow-sm"
+        >
+          <table class="w-full border-separate border-spacing-0 text-[0.89rem] [font-variant-numeric:tabular-nums]">
             <thead>
               <tr>
-                <th>n</th>
-                <th>Iteratif (ms)</th>
-                <th>Rekursif (ms)</th>
-                <th>Rasio (Rek / Iter)</th>
-                <th>Keuntungan maks.</th>
-                <th>Nasabah terpilih</th>
-                <th>Hasil sama?</th>
+                <th class="border-b border-line px-3 py-3 text-left text-[0.78rem] font-bold tracking-wide text-mute">n</th>
+                <th class="border-b border-line px-3 py-3 text-right text-[0.78rem] font-bold tracking-wide text-mute">Iteratif (ms)</th>
+                <th class="border-b border-line px-3 py-3 text-right text-[0.78rem] font-bold tracking-wide text-mute">Rekursif (ms)</th>
+                <th class="border-b border-line px-3 py-3 text-right text-[0.78rem] font-bold tracking-wide text-mute">Rasio (Rek / Iter)</th>
+                <th class="border-b border-line px-3 py-3 text-right text-[0.78rem] font-bold tracking-wide text-mute">Keuntungan maks.</th>
+                <th class="border-b border-line px-3 py-3 text-right text-[0.78rem] font-bold tracking-wide text-mute">Nasabah terpilih</th>
+                <th class="border-b border-line px-3 py-3 text-right text-[0.78rem] font-bold tracking-wide text-mute">Hasil sama?</th>
               </tr>
             </thead>
             <tbody id="tbody">
               <tr>
-                <td colspan="7" class="na">
+                <td colspan="7" class="na px-3 py-4 text-center">
                   Belum ada data. Tekan "Jalankan di Go".
                 </td>
               </tr>
             </tbody>
           </table>
+
+          <div
+            id="pager"
+            class="mt-3 hidden flex-wrap items-center justify-between gap-3 border-t border-line pt-3 text-[0.84rem] text-mute [font-variant-numeric:tabular-nums]"
+          >
+            <span id="pagerInfo"></span>
+            <div class="flex items-center gap-1.5">
+              <button
+                type="button"
+                id="prevPage"
+                aria-label="Halaman sebelumnya"
+                class="inline-flex h-8 min-w-8 items-center justify-center rounded-md border border-line bg-surfacesoft px-2.5 font-mono text-sm font-semibold text-ink transition hover:border-it hover:bg-itsoft hover:text-it disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                &lt;
+              </button>
+              <span id="pageIndicator" class="px-2 font-medium text-ink"></span>
+              <button
+                type="button"
+                id="nextPage"
+                aria-label="Halaman berikutnya"
+                class="inline-flex h-8 min-w-8 items-center justify-center rounded-md border border-line bg-surfacesoft px-2.5 font-mono text-sm font-semibold text-ink transition hover:border-it hover:bg-itsoft hover:text-it disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                &gt;
+              </button>
+            </div>
+          </div>
         </div>
 
-        <p id="catatanJam" class="meta"></p>
+        <p id="catatanJam" class="mt-3 text-[0.85rem] text-mute"></p>
 
-        <h3>Grafik running time</h3>
-        <div class="card">
+        <h3 class="mb-2 mt-7 font-serif text-[1.08rem] font-bold">Grafik running time</h3>
+        <div class="rounded-xl border border-line bg-surface p-4 shadow-sm sm:p-5">
           <canvas
             id="chart"
             role="img"
             aria-label="Grafik running time iteratif dan rekursif dari backend Go"
+            class="block h-[380px] w-full max-[720px]:h-[300px] max-[420px]:h-[260px]"
           ></canvas>
-          <p class="meta" style="margin: 10px 0 0">
+          <p class="mt-2.5 text-[0.9rem] text-mute">
             Waktu dicatat kumulatif dalam satu rangkaian penuh (sehingga tidak
             mungkin turun saat n naik), lalu dirata-rata dari beberapa rangkaian
             dalam 3 ronde dan diambil yang tercepat.
@@ -247,30 +401,37 @@ func isiKapasitas(dp []int, berat, nilai, w int) {
         </div>
       </section>
 
-      <section id="ref">
-        <h2>Referensi</h2>
-        <ol>
-          <li>
+      <section id="ref" class="reveal border-b border-line py-8 sm:py-9">
+        <h2
+          class="relative mb-5 pb-3 font-serif text-[1.4rem] leading-[1.3] tracking-[-0.3px] sm:text-[1.65rem]"
+        >
+          Referensi
+          <span
+            class="absolute bottom-0 left-0 h-[3px] w-[42px] origin-left scale-x-0 rounded-full bg-gold transition-transform duration-700 ease-out [.is-visible_&]:scale-x-100"
+          ></span>
+        </h2>
+        <ol class="list-decimal space-y-2 pl-5 marker:font-bold marker:text-it">
+          <li class="pl-1 text-ink">
             GeeksforGeeks. "0/1 Knapsack Problem."
-            <code>geeksforgeeks.org/dsa/0-1-knapsack-problem-dp-10/</code>
+            <code class="rounded border border-line bg-surfacesoft px-1.5 py-0.5 font-mono text-[0.88em] text-it">geeksforgeeks.org/dsa/0-1-knapsack-problem-dp-10/</code>
           </li>
-          <li>
+          <li class="pl-1 text-ink">
             Machine Learning Group &ndash; ULB. "Credit Card Fraud Detection
             Dataset." Kaggle.
-            <code>kaggle.com/datasets/mlg-ulb/creditcardfraud</code>
+            <code class="rounded border border-line bg-surfacesoft px-1.5 py-0.5 font-mono text-[0.88em] text-it">kaggle.com/datasets/mlg-ulb/creditcardfraud</code>
           </li>
-          <li>
+          <li class="pl-1 text-ink">
             Cormen, T. H., Leiserson, C. E., Rivest, R. L., &amp; Stein, C.
             (2022). <i>Introduction to Algorithms</i> (4th ed.). MIT Press.
           </li>
-          <li>
+          <li class="pl-1 text-ink">
             Materi Perkuliahan Analisis Kompleksitas Algoritma, Program Studi S1
             Informatika, Telkom University (2026).
           </li>
         </ol>
       </section>
 
-      <footer>
+      <footer class="py-7 pb-11 text-center text-[0.85rem] text-mute">
         Tugas Besar Analisis Kompleksitas Algoritma &mdash; Kelas IF-49-10 (Kode
         Dosen: LDS) &mdash; Telkom University Bandung
       </footer>
@@ -280,6 +441,22 @@ func isiKapasitas(dp []int, berat, nilai, w int) {
       const $ = (id) => document.getElementById(id);
       let rowsData = [];
       let maxDatasetRows = 5000;
+
+      const PAGE_THRESHOLD = 50;
+      const PAGE_SIZE = 50;
+      let currentPage = 1;
+
+      const swalTheme = () => ({
+        background: getComputedStyle(document.documentElement)
+          .getPropertyValue("--surface")
+          .trim(),
+        color: getComputedStyle(document.documentElement)
+          .getPropertyValue("--ink")
+          .trim(),
+        confirmButtonColor: getComputedStyle(document.documentElement)
+          .getPropertyValue("--it")
+          .trim(),
+      });
 
       async function initInfo() {
         if (window.location.protocol === "file:") {
@@ -330,13 +507,32 @@ func isiKapasitas(dp []int, berat, nilai, w int) {
         const useRec = $("useRec").checked;
 
         if (!sizes.length || (!useIt && !useRec)) {
-          $("status").textContent =
-            `Isi ukuran input n yang valid (maks ${maxDatasetRows}) dan pilih minimal satu algoritma.`;
+          const msg = `Isi ukuran input n yang valid (maks ${maxDatasetRows}) dan pilih minimal satu algoritma.`;
+          $("status").textContent = msg;
+          Swal.fire({
+            ...swalTheme(),
+            icon: "warning",
+            title: "Parameter belum lengkap",
+            text: msg,
+          });
           return;
         }
 
         $("run").disabled = true;
         rowsData = [];
+        currentPage = 1;
+        renderTable();
+
+        Swal.fire({
+          ...swalTheme(),
+          title: "Menjalankan pengujian di Go...",
+          html: "Menyiapkan <b>Ronde 1/3</b> — mohon tunggu.",
+          allowOutsideClick: false,
+          allowEscapeKey: false,
+          didOpen: () => {
+            Swal.showLoading();
+          },
+        });
 
         const RONDE = 3;
         const data = new Map();
@@ -359,8 +555,14 @@ func isiKapasitas(dp []int, berat, nilai, w int) {
         let d;
         try {
           for (let ronde = 1; ronde <= RONDE; ronde++) {
-            $("status").textContent =
-              `Ronde ${ronde}/${RONDE}: menghitung di Go... (mohon tunggu)`;
+            const teksRonde = `Ronde ${ronde}/${RONDE}: menghitung di Go... (mohon tunggu)`;
+            $("status").textContent = teksRonde;
+            if (Swal.isVisible()) {
+              Swal.update({
+                html: `Sedang memproses <b>Ronde ${ronde}/${RONDE}</b> (n maks: ${nMax}, W: ${W})...`,
+              });
+            }
+
             const response = await fetch("/api/profil", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
@@ -397,36 +599,74 @@ func isiKapasitas(dp []int, berat, nilai, w int) {
             draw();
           }
         } catch (err) {
-          $("status").textContent =
+          Swal.close();
+          const errMsg =
             "Error: " +
             err.message +
             ' — Pastikan "go run ." aktif dan buka via http://localhost:8080';
+          $("status").textContent = errMsg;
           $("run").disabled = false;
+          Swal.fire({
+            ...swalTheme(),
+            icon: "error",
+            title: "Gagal terhubung ke Go",
+            text: errMsg,
+          });
           return;
         }
 
-        $("status").textContent =
-          (useIt && adaTurun("it")) || (useRec && adaTurun("rec"))
-            ? `Selesai (${RONDE} ronde). Masih ada waktu yang turun saat n naik akibat gangguan sistem; coba jalankan lagi.`
-            : `Selesai (${RONDE} ronde, waktu tercepat per n).`;
+        Swal.close();
+
+        const adaFluktuasi = (useIt && adaTurun("it")) || (useRec && adaTurun("rec"));
+        $("status").textContent = adaFluktuasi
+          ? `Selesai (${RONDE} ronde). Masih ada waktu yang turun saat n naik akibat gangguan sistem; coba jalankan lagi.`
+          : `Selesai (${RONDE} ronde, waktu tercepat per n).`;
+
+        Swal.fire({
+          ...swalTheme(),
+          toast: true,
+          position: "top-end",
+          icon: adaFluktuasi ? "info" : "success",
+          title: "Pengujian Go selesai (3 ronde)",
+          showConfirmButton: false,
+          timer: 2600,
+          timerProgressBar: true,
+        });
+
         $("run").disabled = false;
         summary();
       };
 
       function renderTable() {
+        const pager = $("pager");
         if (!rowsData.length) {
           $("tbody").innerHTML =
             '<tr><td colspan="7" class="na">Belum ada data. Tekan "Jalankan di Go".</td></tr>';
+          if (pager) pager.classList.add("hidden");
           return;
         }
 
-        $("catatanJam").textContent =
-          (lastClock.max > 0.05
-            ? `Jam komputer ini kasar (pembacaan waktu berubah tiap ±${lastClock.med.toFixed(2)} ms, selang terbesar ${lastClock.max.toFixed(2)} ms), sehingga titik n yang paling kecil kurang presisi. `
-            : `Jam komputer ini halus (selang terbesar ${lastClock.max.toFixed(4)} ms). `) +
-          `Waktu dicatat kumulatif dalam satu rangkaian penuh sehingga tidak mungkin turun saat n naik, lalu dirata-rata dari ±${lastClock.rIt} rangkaian (iteratif) dan ±${lastClock.rRec} rangkaian (rekursif) per ronde.`;
+        if (lastClock.rIt || lastClock.rRec) {
+          $("catatanJam").textContent =
+            (lastClock.max > 0.05
+              ? `Jam komputer ini kasar (pembacaan waktu berubah tiap ±${lastClock.med.toFixed(2)} ms, selang terbesar ${lastClock.max.toFixed(2)} ms), sehingga titik n yang paling kecil kurang presisi. `
+              : `Jam komputer ini halus (selang terbesar ${lastClock.max.toFixed(4)} ms). `) +
+            `Waktu dicatat kumulatif dalam satu rangkaian penuh sehingga tidak mungkin turun saat n naik, lalu dirata-rata dari ±${lastClock.rIt} rangkaian (iteratif) dan ±${lastClock.rRec} rangkaian (rekursif) per ronde.`;
+        }
 
-        $("tbody").innerHTML = rowsData
+        const totalRows = rowsData.length;
+        const usePagination = totalRows > PAGE_THRESHOLD;
+        const totalPages = usePagination ? Math.ceil(totalRows / PAGE_SIZE) : 1;
+        if (currentPage > totalPages) currentPage = totalPages;
+        if (currentPage < 1) currentPage = 1;
+
+        const startIdx = usePagination ? (currentPage - 1) * PAGE_SIZE : 0;
+        const endIdx = usePagination
+          ? Math.min(startIdx + PAGE_SIZE, totalRows)
+          : totalRows;
+        const pageRows = rowsData.slice(startIdx, endIdx);
+
+        $("tbody").innerHTML = pageRows
           .map((r) => {
             const same =
               r.vIt != null && r.vRec != null
@@ -452,7 +692,36 @@ func isiKapasitas(dp []int, berat, nilai, w int) {
     </tr>`;
           })
           .join("");
+
+        if (pager) {
+          if (usePagination) {
+            pager.classList.remove("hidden");
+            pager.classList.add("flex");
+            $("pagerInfo").textContent = `Menampilkan ${startIdx + 1}–${endIdx} dari ${totalRows} baris`;
+            $("pageIndicator").textContent = `Hal ${currentPage} / ${totalPages}`;
+            $("prevPage").disabled = currentPage <= 1;
+            $("nextPage").disabled = currentPage >= totalPages;
+          } else {
+            pager.classList.add("hidden");
+            pager.classList.remove("flex");
+          }
+        }
       }
+
+      $("prevPage").onclick = () => {
+        if (currentPage > 1) {
+          currentPage--;
+          renderTable();
+        }
+      };
+
+      $("nextPage").onclick = () => {
+        const totalPages = Math.ceil(rowsData.length / PAGE_SIZE);
+        if (currentPage < totalPages) {
+          currentPage++;
+          renderTable();
+        }
+      };
 
       function summary() {
         if (!$("auto")) return;
@@ -655,6 +924,30 @@ func isiKapasitas(dp []int, berat, nilai, w int) {
       );
       initInfo();
       draw();
+    </script>
+
+    <script>
+      // Animasi scroll-reveal untuk tiap section. Terpisah dari script
+      // simulator di atas — murni efek visual, tidak menyentuh logika apa pun.
+      (function () {
+        const targets = document.querySelectorAll(".reveal");
+        if (!("IntersectionObserver" in window) || !targets.length) {
+          targets.forEach((el) => el.classList.add("is-visible"));
+          return;
+        }
+        const io = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                entry.target.classList.add("is-visible");
+                io.unobserve(entry.target);
+              }
+            });
+          },
+          { threshold: 0.12 },
+        );
+        targets.forEach((el) => io.observe(el));
+      })();
     </script>
   </body>
 </html>
