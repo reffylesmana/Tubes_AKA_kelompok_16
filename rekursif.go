@@ -30,7 +30,7 @@ func isiKapasitas(dp []int, berat, nilai, w int) {
 	if w == 0 {
 		return
 	}
-	if berat <= w { // operasi dasar: perbandingan
+	if berat <= w {
 		dp[w] = maxInt(dp[w], nilai+dp[w-berat])
 	}
 	isiKapasitas(dp, berat, nilai, w-1)
