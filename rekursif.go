@@ -30,9 +30,6 @@ func isiKapasitas(dp []int, berat, nilai, w int) {
 	if w == 0 {
 		return
 	}
-	if w&4095 == 0 && ctx.Err() != nil {
-		return false
-	}
 	if berat <= w { // operasi dasar: perbandingan
 		dp[w] = maxInt(dp[w], nilai+dp[w-berat])
 	}
